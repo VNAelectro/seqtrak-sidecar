@@ -10,15 +10,6 @@ A firmware that turns the M-VAVE FM-1 into a hands-on controller for the Yamaha 
 
 <p align="center"><b><a href="#download-and-install">Download and install</a></b> · <a href="docs/MANUAL.md">Manual</a> · <a href="docs/BUILDING.md">Build it yourself</a></p>
 
-## One cable. That's it.
-
-<p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/connection-dark.svg"><img src="docs/images/connection.svg" width="860" alt="The FM-1 and the SEQTRAK, joined by one USB-C cable. Each runs on its own battery."></picture>
-</p>
-
-The SEQTRAK's USB-C port can act as a **USB host**. So one ordinary USB-C cable between the two is all it takes: **no computer, no
-hub, no MIDI interface, no power supply**. Both have a built-in battery: play on stage, on a train, on the sofa.
-
 ## Why
 
 I think the SEQTRAK is brilliant. A whole groovebox in something that thin: drums, synths, FM, a sampler, effects.
@@ -30,6 +21,15 @@ Yamaha's iPhone app is very good. But it is a touchscreen, and I don't like perf
 
 Then there was this little M-VAVE FM-1: a screen, knobs, buttons, 27 keys, and a community that had already opened it up to
 custom firmware. What if it stopped being a synth, and became **the SEQTRAK's sidecar**?
+
+## One cable. That's it.
+
+<p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/connection-dark.svg"><img src="docs/images/connection.svg" width="860" alt="The FM-1 and the SEQTRAK, joined by one USB-C cable. Each runs on its own battery."></picture>
+</p>
+
+The SEQTRAK's USB-C port can act as a **USB host**. So one ordinary USB-C cable between the two is all it takes: **no computer, no
+hub, no MIDI interface, no power supply**. Both have a built-in battery: play on stage, on a train, on the sofa.
 
 ## What it does
 
