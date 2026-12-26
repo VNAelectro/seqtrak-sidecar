@@ -1,0 +1,52 @@
+# SAMPLER: points in % of the length read, the pad's address; snapshots: nothing unknown is recalled
+wait 5500
+sysex F0 43 10 7F 1C 0C 50 0A 6A 00 0C 40 0F F7
+wait 300
+sysex F0 43 10 7F 1C 0C 50 0A 66 00 03 08 00 F7
+wait 60
+tap HOME
+key w10 down
+wait 60
+key w10 up
+tap EDIT
+wait 60
+expect k1 24
+expect k2 100
+sysex_out
+turn K2 -50 300
+wait 60
+expect k2 50
+shot smp.png
+expect_sysex F0 43 10 7F 1C 0C 50 0A 6A 00 06 20 0F F7
+# snapshot of the track: cutoff 40, stored, changed, recalled
+tap ENV
+wait 60
+midi BA 4A 28
+wait 60
+expect k3 40
+tap SAVE
+wait 100
+press SAVE
+wait 1000
+release SAVE
+wait 100
+tap ENV
+wait 40
+turn K3 1 500
+expect k3 41
+tap SAVE
+wait 40
+out
+turn K4 1 200
+wait 100
+expect_out USB BA 4A 28
+expect_no_out USB BA 47 40
+# a track without arpeggio, every button, every track: nothing overflows
+tap ARP
+turn SELECT 25 30
+tap EDIT
+turn SELECT 23 30
+turn ALGO 9 30
+turn K1 60 20
+turn K2 -60 20
+wait 200

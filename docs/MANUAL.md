@@ -1,0 +1,266 @@
+# SEQTRAK Sidecar: the manual
+
+For version 0.11.2. [Back to the introduction](../README.md) · [Building and installing](BUILDING.md)
+
+- [Connecting](#connecting)
+- [If the two get out of step](#if-the-two-get-out-of-step)
+- [Controls](#controls)
+- [Light or dark](#light-or-dark)
+- [Sound families](#sound-families)
+- [How hard the keys play](#how-hard-the-keys-play)
+- [Editing the seven samples](#editing-the-seven-samples)
+- [Editing a drum or synth sound](#editing-a-drum-or-synth-sound)
+- [Editing the DX sound](#editing-the-dx-sound)
+- [Copying patterns](#copying-patterns)
+- [Power-on](#power-on)
+- [Known unknowns](#known-unknowns)
+
+## Connecting
+
+One USB-C cable between the two. Sidecar starts as a USB device, with the SEQTRAK as host. If the screen stays on
+"SEQTRAK not connected", go to GLO, Connection page, and set USB to Host (in that mode the FM-1 does not power the SEQTRAK).
+
+On connection, Sidecar changes three SEQTRAK settings so that it can read its values: sending notes (on out of the box),
+sending CC, Bank Select and Program Change, and sending SysEx, all over USB. Set Readback to Off (same page) to change nothing.
+
+**Reading the values.** Sidecar asks for every value again until it comes, then goes on asking slowly: what is on screen several times
+a second, the project once or twice, the rest in turn. So the screen follows what is changed on the SEQTRAK itself, another
+project included, and a change made here is read back once the knob rests. EDIT's settings are only read when their group is
+on screen.
+
+The Connection page of GLO shows how it goes, in place of the sound's name:
+
+| Text | Meaning |
+| --- | --- |
+| Reading, 120 left | values still to come |
+| Read 1361, lost 30, 6 ms | answers so far, questions without an answer, average delay. A few lost ones are normal and asked again |
+| The SEQTRAK does not answer | the cable works one way only, or the SEQTRAK does not send SysEx over USB: unplug and plug again |
+
+## If the two get out of step
+
+Now and then the MIDI link between the two loses its footing: values on screen that no longer match, knobs or mutes without
+effect. **Switch both the SEQTRAK and the FM-1 off, then on again.**
+
+## Controls
+
+| Control | What it does |
+| --- | --- |
+| SELECT | active track, 1 to 11 |
+| PRESETS | sound of the active track, one by one |
+| Hold OCT− or OCT+, and turn PRESETS | next or previous sound family (kick, snare, rim...) |
+| Hold OCT− or OCT+, and press white key 1 to 15 | that sound family |
+| ALGORITHM | next or previous page of the family |
+| KNOB1 to KNOB4 | the four parameters on screen |
+| MASTER | the SEQTRAK's master volume: headphones if plugged in, speaker otherwise |
+| FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ | open a family; pressing again moves on one page (EDIT on drums and synths: to the next group of pages) |
+| PLAY | Start or Stop |
+| REC | pattern copy (below) |
+| OCT− / OCT+, short press | octave of the FM-1's keyboard, when the button is let go |
+| Hold SAVE | stores the chosen snapshot |
+| Hold GLO, on the Project page | loads the chosen project (anything not saved on the SEQTRAK is lost) |
+
+**HOME** has two pages. Press HOME again, or turn ALGORITHM, to go from one to the other:
+
+![Keyboard, and Mix & mute](images/home.png)
+
+- **Keyboard**: the keys play the active track, and the knobs set cutoff, track effect, delay and reverb. The effect's name
+  is on the right of the page's title.
+- **Mix & mute**: the 11 black keys mute the tracks (lit: the track plays; blinking faintly: muted), white keys 1 to 11 choose the track (lit: the active
+  one), and the knobs set volume, pan, solo and pattern.
+
+On the other pages the keyboard also plays the active track, except on REC, on EDIT with the SAMPLER track, and for the white keys
+that choose a DX operator or a layer of a sound, all below.
+
+**Activity bars.** HOME has one column per track. The handle is the track's volume, the bar shows the track playing: how hard
+the note is played, scaled by the volume, then a decay. Synth and DX bars stay up while a note is held; drum and sampler
+bars fall at the speed of the track's Decay. M marks a muted track and S the solo: a track you cannot hear shows no bar.
+Orange is the active track.
+
+This is an **estimate from the MIDI notes, not an audio level**: the SEQTRAK sends none over MIDI. Filters, compression,
+clipping or a loud sample do not show, so do not set levels by it. There is no master bar for the same reason.
+
+**Volumes.** MASTER sets the master volume, like the SEQTRAK's VOL buttons. To avoid a jump, it takes over only when it
+passes the current volume: the screen says where to turn it. The project's own volume is separate, KNOB3 on the Project
+page of GLO, and each track's volume is on HOME and SEL. The metronome click is on the Key and scale page of SEQ.
+
+![SEL: pan, volume and name of each track](images/mixer.png)
+
+**SEL** shows the mix, one column per track: the pan on top, the volume under it, then the track's name. Orange is the active track,
+grey a muted one.
+
+**Solo** is KNOB3 on the Mix & mute page of HOME, and KNOB4 on the Equalizer page of SEL. One track at a time; a solo
+started on the SEQTRAK is not seen.
+
+**Octave**, on the Voice page of EDIT and on the Key and scale page of SEQ, is the SEQTRAK's own octave setting for the
+track. It is separate from OCT− / OCT+.
+
+`--` instead of a value means the SEQTRAK has not given it. The first click then starts from a middle value, and the
+sound can jump. That is always the case for the effect sliders, solo, the arpeggio gate and the SAMPLER's EQ.
+
+## Light or dark
+
+![The Display page, and HOME in the dark theme](images/themes.png)
+
+GLO, Display and keys page (the fourth), KNOB1: Light or Dark. The choice applies to every page at once and is kept when the FM-1 is
+switched off. In both, orange marks what is active or being set; everything else is grey.
+
+![Every page, light](images/screens.png)
+![Every page, dark](images/screens-dark.png)
+
+## Sound families
+
+![Sound families](images/families.png)
+
+Hold OCT− or OCT+ (either one): the screen lists the 15 families of the active track's type. Turn PRESETS to move from
+family to family, or press white key 1 to 15 to choose one. It always lands on the family's first sound, and after the
+last family comes the first. Then let go and turn PRESETS to go through the sounds one by one.
+
+If the list has come up (after 0.4 seconds), letting go does not change the octave. SELECT still changes the track
+meanwhile. Holding both OCT buttons does nothing here. The families and their order are those of Yamaha's sound list; your
+own sounds, stored after it, are not in it.
+
+## How hard the keys play
+
+GLO, Display and keys page, KNOB2:
+
+- **Fixed** (the default): every note at the same velocity, the one KNOB3 sets (100).
+- **Touch**: the velocity follows the press, from 45 to 127. KNOB3 does nothing then.
+
+The FM-1 has no velocity sensors. Touch guesses the force from the contact under the key, and the seven keys at the right
+(C#5 to G5) are read in another, coarser way, so do not expect a fine control. Each of the other twenty keys learns your light
+and firm presses over its first 16 or so. That is saved with the settings, and at most every five minutes otherwise, never
+while the SEQTRAK plays.
+
+## Editing the seven samples
+
+![EDIT on the SAMPLER track](images/sampler.png)
+
+With SAMPLER active, open EDIT: white keys 1 to 7 choose the sample to edit. The chosen one is lit, the six others glow
+(Glow, on GLO's Connection page, must not be 0). The key also plays the sample. The other keys do nothing on these pages.
+
+The three pages are about that sample alone: start, end and loop; pitch, level, attack and decay; pitch envelope. PRESETS and
+the sound families load a sound into it. Cutoff, resonance, reverb and delay belong to the whole track: HOME, ENV and SEL.
+
+## Editing a drum or synth sound
+
+![EDIT on a synth track](images/edit.png)
+
+EDIT reaches every setting that Yamaha's Data List gives for these sounds: 204 of them, on top of those already on ENV, SEL and
+FX. That makes 58 pages for SYNTH 1 and 2, and 55 for the seven drums, in ten groups. **EDIT again** jumps to the next group,
+**ALGORITHM** goes page by page. The group is named at the top right, with the page's place in it below (2/9).
+
+| Group | What is there |
+| --- | --- |
+| Sound | the first page as before (Voice, or Percussion), then glide and keys, tuning, velocity, bend, levels |
+| Envelopes | amp envelope; filter envelope, cutoff, resonance; gate mode |
+| Sound LFO | wave, speed, sync, fades, start, three targets, a 16-step wave to draw |
+| Sound EQ | two bands with type, frequency and Q; three more bands; the track effect on or off |
+| Layer | on or off, level, pan, wave number, key and velocity zone, delay, pan moves, response to touch |
+| Layer amp | its envelope, and how touch and key change it; the level across the keyboard |
+| Layer pitch | tuning, random pitch, pitch envelope |
+| Layer filter | type, cutoff, resonance, filter envelope, cutoff across the keyboard |
+| Layer EQ | type, two bands |
+| Layer LFO | wave, speed, depth to level, pitch and filter |
+
+**Layers.** A sound is made of up to eight layers, each with its own wave, envelopes, filter and LFO. On the last six groups, white
+keys 1 to 8 choose the layer: the chosen one is lit, the others glow. The other keys play notes. The Layer page shows which are on.
+
+- The settings of the whole sound mostly *shift* those of its layers: 0 leaves them alone.
+- **Loading a sound undoes the changes made to its layers.** The SEQTRAK does that, not the FM-1.
+- Yamaha gives no sustain, glide, tuning or filter envelope for a whole drum sound. A drum's layers have their own envelopes.
+- A value that has not been read yet does not move: the screen says READING. If the SEQTRAK does not answer within about a second, the
+  knob works anyway.
+- SELECT between two synths, or between two drums, stays on the same page. The layer does not change.
+- Drawings are indicative, and wave numbers have no names here.
+
+The addresses come from Yamaha's Data List. Some were read back on a real SEQTRAK by seqtrak-docs, most were not, and it
+notes that changing a layer's settings over MIDI does not always change what you hear.
+
+The pages and their order are in `tools/gen_deep.py`, which writes `app/deep.h`.
+
+## Editing the DX sound
+
+![EDIT on the DX track](images/dx.png)
+
+With DX active, EDIT has nine pages:
+
+| Page | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
+| --- | --- | --- | --- | --- |
+| FM engine | algorithm | modulation level | modulation frequency | feedback |
+| Voice | mono, poly, chord | glide | glide time | octave |
+| DX LFO | wave | speed | delay | depth |
+| Pitch env rates | rate 1 | rate 2 | rate 3 | rate 4 |
+| Pitch env levels | level 1 | level 2 | level 3 | level 4 |
+| Op level | output | feedback | feedback type | velocity sensitivity |
+| Op frequency | ratio or fixed | coarse | fine | detune |
+| Op env rates | rate 1 | rate 2 | rate 3 | rate 4 |
+| Op env levels | level 1 | level 2 | level 3 | level 4 |
+
+On the four Op pages, white keys 1 to 4 choose the operator: the chosen one is lit, the others glow. The other keys play notes.
+The FM engine page shifts all the operators at once.
+
+The algorithm is drawn as in the SEQTRAK app: squares are the operators you hear, discs modulate what is on their left. On the
+Op level and Op frequency pages the operator being edited is orange. The wave beside it is only indicative.
+
+![The twelve algorithms](images/algorithms.png)
+
+The DX LFO is the sound's own, not the FM-1's (LFO button).
+
+Not there: keyboard scaling, the on/off switches, the amplitude modulation depth and pitch bend. Reading these settings is verified in seqtrak-docs, writing them is not.
+
+## Copying patterns
+
+![Pattern copy](images/copy.png)
+
+Tap REC. The screen shows the 11 tracks across and their 6 patterns down, and says what to press at each step.
+
+1. **Choose the source**: black key = track, then white key 1 to 6 = pattern. Without a black key, it is the active track.
+2. **Paste**: hold REC, press a black key for the target track, then a white key for the pattern. Without a black key, the
+   target is the source's own track. Keep REC held to paste into several patterns.
+3. **Leave**: tap REC again, or open any other page. Pressing keys without REC chooses a new source.
+
+**3 or 6 patterns per track**: KNOB1 on this page, or KNOB4 on the Project page of GLO. Right turns on 6 patterns at once.
+Left asks "Turn off patterns 4-6?" and changes nothing unless you press REC within 4 seconds: Yamaha does not say what
+becomes of patterns 4 to 6. The setting is stored with the project, so it most likely applies to all 11 tracks.
+
+A paste replaces the target pattern, and the SEQTRAK's undo has not been tested on it: save the project first.
+
+The FM-1 refuses what the SEQTRAK would refuse or get wrong, and says why: different track types (drum only to drum, drum
+kit only to drum kit, sampler only to sampler, synth and DX together), patterns 4 to 6 while the SEQTRAK is in 3-pattern
+mode, and any paste while it plays. After a paste it compares the two pattern lengths: "Pasted" means they match, not that
+every note was checked.
+
+The copy and paste messages are not in Yamaha's documentation. They come from
+[seqtrak-docs](https://github.com/jaeggerr/seqtrak-docs), which marks them as seen in the official app and untested.
+**Try them first on a project you can lose.**
+
+## Power-on
+
+![Power-on, light](images/boot.gif) ![Power-on, dark](images/boot-dark.gif)
+
+SEQTRAK is written first, the FM-1 docks under it and SIDECAR lights up on it, then the activity bars of HOME start, with
+the active track in orange. It follows the theme chosen on the Display and keys page; the black screen just before it does not, as
+the settings are not read yet.
+
+The animation lasts about three seconds. The controls already work meanwhile, and touching anything ends it.
+The version shown is `SIDECAR_VERSION` in `app/app.h`. `tools/gen_logo.py` draws the logo.
+
+## Known unknowns
+
+Not everything here has been checked on real hardware. If one of these happens, this is where to look:
+
+| Point | Where to fix it |
+| --- | --- |
+| The effect name on screen is one off | GLO, Connection, FX base: 0 or 1 |
+| Turning Effect changes the number but not the sound | writing the template is not enough: `P_FXT` and the ones after it, `app/map.h` |
+| PRESETS opens the wrong sound | the `snd0`, `snd1` ranges of `TRK`, `app/map.h` (inferred from the sound numbering) |
+| Attack, decay or delay read back wrong | `prm_addr`, `app/seqtrak.c`, and the last field of the `CC(...)` entries in `map.h` |
+| OCT starts from the wrong family after power-on | the family read from the SEQTRAK, `fam_sysex`, `app/family.c` |
+| DX: a knob on pages 3 to 9 changes the number but not the sound | the addresses `48 09 xx` and `49 o9 xx`, `app/map.h` |
+| Drum or synth: a knob on EDIT changes the number but not the sound | its address in `app/deep.h`; first check that the layer is on |
+| Sampler: a white key on EDIT plays the wrong sample, or none | `SMP_NOTE`, `app/seqtrak.c`: 60 comes from a user's report, 72 is the other likely value |
+| Sampler: the wrong sample answers | `prm_addr` (F_PAD) |
+| A paste does nothing, or lands elsewhere | `AD_COPY` and `AD_PASTE`, `app/copy.c` |
+| No activity bar moves while the SEQTRAK plays | `act_note` calls in `midi_msg`, `app/seqtrak.c`, and `00 00 0E` in `link_hello` |
+| A synth bar stays up, or falls too early | the half-lives in `act_run`, `app/activity.c` |
+| PLAY does not start the SEQTRAK | the Sync setting, GLO, System page |

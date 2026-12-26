@@ -1,0 +1,70 @@
+# HOME's activity bars: notes from the SEQTRAK, velocity x volume, decay, mute and solo
+wait 5500
+expect page 6
+expect a1 0
+# the switch that makes the SEQTRAK send its notes
+expect_sysex F0 43 10 7F 1C 0C 00 00 0E 01 F7
+# every track at full volume, except SNARE at half
+midi B0 07 7F
+midi B1 07 40
+midi B7 07 7F
+wait 60
+midi 90 3C 7F
+midi 91 3C 7F
+midi B7 07 7F
+wait 40
+expect a1 4
+expect a2 2
+expect a3 0
+# a drum falls by itself, without a note off
+wait 3000
+expect a1 0
+# a synth holds until its note off
+midi 97 3C 7F
+wait 1000
+expect a8 3
+midi 87 3C 00
+wait 1000
+expect a8 0
+# velocity 0 is a note off too
+midi 97 3C 7F
+midi 97 3C 00
+wait 1000
+expect a8 0
+# Stop lets go of a note whose end was lost
+midi 97 3C 7F
+wait 200
+midi FC 00 00
+wait 1000
+expect a8 0
+# a muted track shows nothing
+midi B0 17 7F
+wait 60
+midi 90 3C 7F
+wait 40
+expect a1 0
+midi B0 17 00
+wait 3000
+# solo from the FM-1: only that track shows
+turn ALGO 1 100
+turn K3 1 100
+wait 60
+expect s8 1
+midi 90 3C 7F
+midi 97 3C 7F
+wait 60
+expect a1 0
+expect a8 4
+turn K3 -1 100
+midi 87 3C 00
+wait 3000
+# the bars do not disturb the other pages
+tap FX
+wait 60
+shot fx-before.png
+midi 90 3C 7F
+wait 60
+shot fx-after.png
+tap HOME
+wait 60
+expect a1 3

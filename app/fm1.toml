@@ -1,0 +1,16 @@
+# Sidecar: build settings (base/tools/build.py)
+name = "SIDECAR"
+id_prefix = "FM-1_74"
+usb_manufacturer = "SEQTRAK Sidecar"
+usb_product = "Sidecar FM-1"
+usb_audio_in = false           # MIDI only: a simple device for the SEQTRAK
+usb_audio_out = false
+usb_host = true                # GLO > Connection > USB: Host
+crash_history = true
+font_full = ["M"]
+o2 = []
+ble = false
+tagline = "The FM-1 as a SEQTRAK controller"
+licence = "MPL-2.0"
+description = "Sidecar turns the M-VAVE FM-1 into a controller for the Yamaha SEQTRAK."
+tags = ["controller", "midi"]

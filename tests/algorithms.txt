@@ -1,0 +1,75 @@
+# the twelve algorithms, and the operator being edited
+wait 5500
+turn SELECT 2 200
+wait 1200
+tap EDIT
+wait 60
+shot 00-unread.png
+sysex F0 43 10 7F 1C 0C 48 09 00 00 F7
+wait 40
+expect k1 0
+shot 01-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 01 F7
+wait 40
+expect k1 1
+shot 02-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 02 F7
+wait 40
+expect k1 2
+shot 03-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 03 F7
+wait 40
+expect k1 3
+shot 04-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 04 F7
+wait 40
+expect k1 4
+shot 05-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 05 F7
+wait 40
+expect k1 5
+shot 06-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 06 F7
+wait 40
+expect k1 6
+shot 07-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 07 F7
+wait 40
+expect k1 7
+shot 08-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 08 F7
+wait 40
+expect k1 8
+shot 09-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 09 F7
+wait 40
+expect k1 9
+shot 10-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 0A F7
+wait 40
+expect k1 10
+shot 11-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 0B F7
+wait 40
+expect k1 11
+shot 12-alg.png
+sysex F0 43 10 7F 1C 0C 48 09 00 03 F7
+sysex F0 43 10 7F 1C 0C 49 09 13 64 F7
+sysex F0 43 10 7F 1C 0C 49 09 14 40 F7
+turn ALGO 5 150
+key w3 down
+wait 40
+key w3 up
+wait 60
+shot 13-op.png
+turn ALGO 1 150
+turn K2 2 200
+wait 60
+shot 14-freq.png
+tap GLO
+turn ALGO 3 200
+turn K1 1 200
+tap EDIT
+turn ALGO 5 150
+wait 60
+shot 15-dark.png

@@ -1,0 +1,107 @@
+# EDIT on SAMPLER: the white keys choose the sample to edit, each with its own values
+wait 5500
+turn SELECT 3 200
+wait 300
+expect track 11
+tap EDIT
+wait 1500
+expect sample 1
+# sample 1 is element 0: its name (a byte an address), its end point
+expect_sysex F0 43 30 7F 1C 0C 50 0A 01 F7
+expect_sysex F0 43 30 7F 1C 0C 50 0A 6A F7
+sysex F0 43 10 7F 1C 0C 50 0A 6A 00 0C 40 0F F7
+wait 100
+sysex F0 43 10 7F 1C 0C 50 0A 66 00 03 08 00 F7
+wait 60
+expect k1 24
+sysex_out
+out
+# white key 3: sample 3, played as well; its values are asked for, sample 1's are gone
+key w2 down
+wait 60
+key w2 up
+wait 900
+expect sample 3
+expect track 11
+expect k1 0
+expect_out USB 9A 3E 64
+expect_sysex F0 43 30 7F 1C 0C 50 2A 6A F7
+expect_sysex F0 43 30 7F 1C 0C 41 2A 33 F7
+sysex F0 43 10 7F 1C 0C 50 2A 01 42 F7
+sysex F0 43 10 7F 1C 0C 50 2A 02 69 F7
+sysex F0 43 10 7F 1C 0C 50 2A 03 72 F7
+sysex F0 43 10 7F 1C 0C 50 2A 04 64 F7
+sysex F0 43 10 7F 1C 0C 50 2A 06 31 F7
+sysex F0 43 10 7F 1C 0C 50 2A 05 20 F7
+sysex F0 43 10 7F 1C 0C 50 2A 6A 00 06 20 0F F7
+wait 100
+sysex F0 43 10 7F 1C 0C 50 2A 66 00 00 00 00 F7
+# a late answer about sample 1 changes nothing
+sysex F0 43 10 7F 1C 0C 50 0A 66 00 03 08 00 F7
+wait 60
+expect k1 0
+shot 1-sample3.png
+# its sound: attack goes to sample 3's own address; Trigger mode writes both decays
+turn ALGO 1 100
+sysex F0 43 10 7F 1C 0C 41 2A 08 00 F7
+sysex F0 43 10 7F 1C 0C 41 2A 33 0A F7
+sysex F0 43 10 7F 1C 0C 41 2A 34 40 F7
+sysex F0 43 10 7F 1C 0C 41 2A 2E 64 F7
+sysex F0 43 10 7F 1C 0C 41 2A 4F 40 F7
+wait 60
+expect k3 10
+expect k4 64
+sysex_out
+turn K3 1 300
+turn K4 1 300
+wait 60
+shot 2-sound.png
+expect_sysex F0 43 10 7F 1C 0C 41 2A 33 0B F7
+expect_sysex F0 43 10 7F 1C 0C 41 2A 34 41 F7
+expect_sysex F0 43 10 7F 1C 0C 41 2A 35 41 F7
+# just turned, then another sample: the value goes to the one that was left, and does not follow
+sysex_out
+turn K3 1 20
+key w6 down
+wait 60
+key w6 up
+expect sample 7
+expect_sysex F0 43 10 7F 1C 0C 41 2A 33 0C F7
+wait 60
+# Gate mode: the decay is the release
+sysex F0 43 10 7F 1C 0C 41 6A 08 01 F7
+wait 100
+sysex F0 43 10 7F 1C 0C 41 6A 34 22 F7
+sysex F0 43 10 7F 1C 0C 41 6A 37 14 F7
+wait 60
+expect k4 20
+sysex_out
+turn K4 1 300
+wait 60
+expect_sysex F0 43 10 7F 1C 0C 41 6A 37 15 F7
+# an empty slot
+turn ALGO -1 100
+sysex F0 43 10 7F 1C 0C 50 6A 6A 00 00 00 00 F7
+wait 60
+shot 3-empty.png
+# the other keys do nothing here; PRESETS loads into the chosen sample
+out
+key w8 down
+wait 60
+key w8 up
+wait 60
+expect sample 7
+expect_no_out USB 9A 43 64
+turn PRESET 1 300
+wait 250
+expect_out USB B6 00 3E
+expect_out USB C6 01 00
+# elsewhere the keyboard plays as before
+tap ENV
+wait 60
+out
+key w8 down
+wait 60
+key w8 up
+expect sample 7
+expect_out USB 9A 43 64

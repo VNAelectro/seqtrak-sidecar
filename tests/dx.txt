@@ -1,0 +1,117 @@
+# EDIT on DX: nine pages, the last four about one operator, chosen with white keys 1 to 4
+wait 5500
+turn SELECT 2 200
+wait 1500
+expect track 10
+expect_sysex F0 43 30 7F 1C 0C 48 09 00 F7
+expect_sysex F0 43 30 7F 1C 0C 48 09 04 F7
+expect_sysex F0 43 30 7F 1C 0C 49 09 13 F7
+sysex F0 43 10 7F 1C 0C 01 19 35 00 46 4D 20 41 6D 62 69 00 65 6E 74 20 50 61 64 00 00 F7
+sysex F0 43 10 7F 1C 0C 48 09 00 09 F7
+sysex F0 43 10 7F 1C 0C 48 09 04 01 F7
+sysex F0 43 10 7F 1C 0C 48 09 05 28 F7
+sysex F0 43 10 7F 1C 0C 48 09 06 30 F7
+sysex F0 43 10 7F 1C 0C 48 09 07 50 F7
+sysex F0 43 10 7F 1C 0C 48 09 0A 60 F7
+sysex F0 43 10 7F 1C 0C 48 09 0B 40 F7
+sysex F0 43 10 7F 1C 0C 48 09 0C 40 F7
+sysex F0 43 10 7F 1C 0C 48 09 0D 40 F7
+sysex F0 43 10 7F 1C 0C 48 09 0E 58 F7
+sysex F0 43 10 7F 1C 0C 48 09 0F 34 F7
+sysex F0 43 10 7F 1C 0C 48 09 10 40 F7
+sysex F0 43 10 7F 1C 0C 48 09 11 40 F7
+sysex F0 43 10 7F 1C 0C 49 09 13 64 F7
+wait 100
+tap EDIT
+wait 60
+expect k1 9
+shot 01-fm.png
+turn ALGO 2 200
+wait 60
+expect k1 1
+shot 03-lfo.png
+sysex_out
+turn K1 1 200
+wait 60
+expect_sysex F0 43 10 7F 1C 0C 48 09 04 02 F7
+turn ALGO 1 200
+wait 60
+shot 04-pr.png
+turn ALGO 1 200
+wait 60
+expect k1 88
+shot 05-pl.png
+turn K1 1 200
+wait 60
+expect_sysex F0 43 10 7F 1C 0C 48 09 0E 59 F7
+# here the white keys still play
+out
+key w2 down
+wait 60
+key w2 up
+wait 60
+expect_out USB 99 39 64
+expect op 1
+# operator 1, then 3: its own values, asked for; the first four keys play nothing, the others do
+turn ALGO 1 200
+wait 60
+expect sub 5
+expect k1 100
+out
+sysex_out
+turn K1 1 200
+wait 20
+key w2 down
+wait 60
+key w2 up
+wait 60
+expect op 3
+expect_no_out USB 99 39 64
+expect_sysex F0 43 10 7F 1C 0C 49 09 13 65 F7
+expect_sysex F0 43 30 7F 1C 0C 49 29 13 F7
+key w4 down
+wait 60
+key w4 up
+wait 60
+expect_out USB 99 3C 64
+sysex F0 43 10 7F 1C 0C 49 29 13 50 F7
+sysex F0 43 10 7F 1C 0C 49 29 14 20 F7
+sysex F0 43 10 7F 1C 0C 49 29 15 01 F7
+sysex F0 43 10 7F 1C 0C 49 29 12 30 F7
+sysex F0 43 10 7F 1C 0C 49 29 19 00 F7
+sysex F0 43 10 7F 1C 0C 49 29 1A 03 F7
+sysex F0 43 10 7F 1C 0C 49 29 1B 05 F7
+sysex F0 43 10 7F 1C 0C 49 29 1C 42 F7
+sysex F0 43 10 7F 1C 0C 49 29 02 3B F7
+sysex F0 43 10 7F 1C 0C 49 29 03 3C F7
+sysex F0 43 10 7F 1C 0C 49 29 04 50 F7
+sysex F0 43 10 7F 1C 0C 49 29 05 32 F7
+sysex F0 43 10 7F 1C 0C 49 29 06 7F F7
+sysex F0 43 10 7F 1C 0C 49 29 07 48 F7
+sysex F0 43 10 7F 1C 0C 49 29 08 30 F7
+sysex F0 43 10 7F 1C 0C 49 29 09 00 F7
+# an answer about another operator is ignored
+sysex F0 43 10 7F 1C 0C 49 09 13 11 F7
+wait 100
+expect k1 80
+leds
+shot 06-oplevel.png
+turn ALGO 1 200
+wait 60
+shot 07-opfreq.png
+sysex_out
+turn K2 1 200
+wait 60
+expect_sysex F0 43 10 7F 1C 0C 49 29 1A 04 F7
+turn ALGO 1 200
+wait 60
+shot 08-oprates.png
+turn ALGO 1 200
+wait 60
+shot 09-oplevels.png
+turn K4 5 200
+wait 60
+expect_sysex F0 43 10 7F 1C 0C 49 29 09 05 F7
+# the operator stays when coming back; another sound asks again
+turn ALGO 1 200
+expect sub 0

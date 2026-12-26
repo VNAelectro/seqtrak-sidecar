@@ -1,0 +1,206 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* The simulator only: a SEQTRAK that answers, slowly and with losses, to test the reading. SIDECAR_FAKE=LOSS in the environment
+ * (0 to 90, in percent, of the questions, the answers and the changes) turns it on. Its values are arbitrary. */
+#include <stdio.h>
+#include <stdlib.h>
+#define FK_N 4096u
+static struct {
+    int on, loss, init;
+    uint32_t rnd, n, w, r, gate, proj, salt[NT], load_at[NT], drop, asked;
+    struct { uint32_t a; int32_t v; } st[FK_N];        /* what was written */
+    struct { uint32_t due; uint8_t n, d[40]; } q[64];
+} fk;
+static int fk_lost(void)
+{
+    fk.rnd = fk.rnd * 1103515245u + 12345u;
+    return (int)(fk.rnd >> 16 & 1023u) * 100 / 1024 < fk.loss;
+}
+static int fk_on(void)
+{
+    if (!fk.init) {
+        const char *e = getenv("SIDECAR_FAKE");
+        fk.init = 1;
+        fk.on = e && *e;
+        fk.loss = fk.on ? atoi(e) : 0;
+        fk.rnd = 7;
+    }
+    return fk.on;
+}
+static int32_t fk_value(uint32_t p, uint32_t t, uint32_t a)   /* what the SEQTRAK has at address a */
+{
+    uint32_t i, h = a * 2654435761u + fk.salt[t] * 977u + fk.proj * 7919u;
+    for (i = 0; i < fk.n; i++)
+        if (fk.st[i].a == a)
+            return fk.st[i].v;
+    h ^= h >> 15;
+    return PRM[p].min + (int32_t)(h % (uint32_t)(PRM[p].max - PRM[p].min + 1));
+}
+static void fk_store(uint32_t a, int32_t v)
+{
+    uint32_t i;
+    for (i = 0; i < fk.n && fk.st[i].a != a; i++) {}
+    if (i == fk.n && fk.n < FK_N)
+        fk.n++;
+    fk.st[i].a = a;
+    fk.st[i].v = v;
+}
+static void fk_clear(uint32_t t, uint32_t all)         /* another sound, another project */
+{
+    uint32_t i, k = 0;
+    for (i = 0; i < fk.n; i++)
+        if (!all && !((fk.st[i].a >> 8 & 15u) == t && ((fk.st[i].a >> 16) == 0x31u || (fk.st[i].a >> 17) == 0x20u)))
+            fk.st[k++] = fk.st[i];
+    fk.n = k;
+}
+static void fk_reply(uint32_t a, const uint8_t *d, uint32_t n)
+{
+    uint32_t i = fk.w % 64u;
+    if (fk_lost() || fk.w - fk.r >= 64u) {
+        fk.drop++;
+        return;
+    }
+    fk.q[i].d[0] = 0x43; fk.q[i].d[1] = 0x10; fk.q[i].d[2] = 0x7F; fk.q[i].d[3] = 0x1C; fk.q[i].d[4] = 0x0C;
+    fk.q[i].d[5] = (uint8_t)(a >> 16); fk.q[i].d[6] = (uint8_t)(a >> 8 & 127u); fk.q[i].d[7] = (uint8_t)(a & 127u);
+    memcpy(fk.q[i].d + 8, d, n);
+    fk.q[i].n = (uint8_t)(n + 8u);
+    fk.q[i].due = plat_ms() + 4u;
+    fk.w++;
+}
+static uint32_t fk_find(uint32_t a, uint32_t *t)       /* the setting at that address */
+{
+    uint32_t p;
+    for (*t = 0; *t < NT; (*t)++)
+        for (p = 1; p < NALL; p++)
+            if (PRM[p].rb && (p < NP ? applies(p, *t) : *t == ui.trk && deep_trk(*t)) && (!(PRM[p].fl & F_GLOB) || !*t) && prm_addr(p, *t, PRM[p].rb) == a)
+                return p;
+    return 0;
+}
+static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1 */
+{
+    uint32_t a = (uint32_t)f[6] << 16 | (uint32_t)f[7] << 8 | f[8], t, p, i;
+    int32_t v;
+    uint8_t d[24] = {0};
+    if (fk_lost()) {
+        fk.drop++;
+        return;
+    }
+    if (f[2] == 0x10) {                  /* a change */
+        if (a == 0x000010u)
+            fk.gate = f[9];
+        if ((p = fk_find(a, &t)) != 0)
+            fk_store(a, (n >= 12u && (PRM[p].fl & F_SIZE2) ? (p == X_DETU ? f[9] << 4 | f[10] : f[9] << 7 | f[10]) : f[9]) - PRM[p].bias);
+        return;
+    }
+    if (!fk.gate)
+        return;
+    fk.asked++;
+    if (a == SX_AD(0x01, 0x10, 0x15)) {
+        d[0] = (uint8_t)fk.proj;
+        fk_reply(a, d, 1);
+        return;
+    }
+    if (a == 0x00000Fu) {
+        d[0] = 0x70;
+        fk_reply(a, d, 1);
+        return;
+    }
+    if ((a & 0xFFF0FFu) == SX_AD(0x01, 0x10, 0x35)) {  /* a sound's name */
+        i = a >> 8 & 15u;
+        snprintf((char *)d, sizeof d, "%cSnd%03u", 0, (unsigned)(fk.salt[i] % 1000u));
+        fk_reply(a, d, 8);
+        return;
+    }
+    if ((a & 0xFF80FFu) == 0x410000u) {
+        d[0] = (a >> 12 & 7u) < 3u;
+        fk_reply(a, d, 1);
+        return;
+    }
+    if ((p = fk_find(a, &t)) == 0)
+        return;
+    v = fk_value(p, t, a) + PRM[p].bias;
+    if (PRM[p].fl & F_POINT) {
+        d[1] = (uint8_t)(p == P_END ? 9 : p == P_LLEN ? 4 : 1);
+        fk_reply(a, d, 4);
+    } else if (PRM[p].fl & F_SIZE2) {
+        d[0] = (uint8_t)(p == X_DETU ? v >> 4 : v >> 7);
+        d[1] = (uint8_t)(p == X_DETU ? v & 15 : v & 127);
+        fk_reply(a, d, 2);
+    } else {
+        d[0] = (uint8_t)v;
+        fk_reply(a, d, 1);
+    }
+}
+static void fk_midi(uint32_t st, uint32_t d1, uint32_t d2)
+{
+    static uint32_t msb[16];
+    uint32_t p, t = st & 15u;
+    if ((st & 0xF0u) == 0xB0u && d1 == 0u)
+        msb[t] = d2;
+    if ((st & 0xF0u) == 0xB0u && t < NT)
+        for (p = 1; p < NP; p++)
+            if (PRM[p].kind == K_CC && PRM[p].a == d1 && PRM[p].rb && applies(p, t))
+                fk_store(prm_addr(p, t, PRM[p].rb), p == P_MUTE ? d2 >= 64u : (int32_t)d2);
+    if ((st & 0xF0u) == 0xC0u && msb[t] == 64u) {
+        fk.proj = d1;
+        fk_clear(0, 1);
+    } else if ((st & 0xF0u) == 0xC0u && t < NT)
+        fk.load_at[t] = plat_ms() + 250u;              /* the sound takes a while to load */
+}
+static void fk_run(void)                 /* one answer per pass, as fm1-base gives them */
+{
+    uint32_t t;
+    const char *e = getenv("SIDECAR_FAKE_SCRIPT");     /* "panel": at 32 s, someone uses the SEQTRAK's own panel */
+    static int done;
+    for (t = 0; t < NT; t++)
+        if (fk.load_at[t] && (int32_t)(plat_ms() - fk.load_at[t]) >= 0) {
+            fk.load_at[t] = 0;
+            fk.salt[t]++;
+            fk_clear(t, 0);
+        }
+    if (e && !done && plat_ms() > 32000u) {
+        done = 1;
+        fk.proj = 4;                     /* another project, without a word */
+        fk_clear(0, 1);
+    }
+    if (fk.r != fk.w && (int32_t)(plat_ms() - fk.q[fk.r % 64u].due) >= 0) {
+        uint32_t i = fk.r++ % 64u;
+        (void)app_sysex(fk.q[i].d, fk.q[i].n);
+    }
+}
+static int fk_count(int wrong)           /* settings not read (0), or not what the SEQTRAK has (1) */
+{
+    uint32_t t, p;
+    int n = 0;
+    for (t = 0; t < NT; t++)
+        for (p = 1; p < NP; p++) {
+            int32_t v;
+            if (!PRM[p].rb || !applies(p, t) || ((PRM[p].fl & F_GLOB) && t) || (TRK[t].type == T_SMP && (p == P_EQL || p == P_EQH)))
+                continue;
+            if (!is_known(p, t)) {
+                n += !wrong;
+                if (!wrong && getenv("SIDECAR_FAKE_LOG"))
+                    printf("  unread: %s %s, asks left %u\n", TRK[t].name, PRM[p].lab, rq[t][p]);
+                continue;
+            }
+            if (!wrong || (PRM[p].fl & F_POINT))
+                continue;
+            v = fk_value(p, t, prm_addr(p, t, PRM[p].rb));
+            if (v != get(p, t)) {
+                n++;
+                if (getenv("SIDECAR_FAKE_LOG"))
+                    printf("  wrong: %s %s has %d, shown %d\n", TRK[t].name, PRM[p].lab, (int)v, (int)get(p, t));
+            }
+        }
+    if (deep_sec())                      /* EDIT: the group on screen */
+        for (p = NP; p < NALL; p++) {
+            uint32_t q, i, s = deep_sec(), here = 0;
+            const page_t *pg = page_now(&q) - ui.sub;
+            for (i = 0; i < q * 4u; i++)
+                here |= SEC_OF(&pg[i / 4u]) == s && pg[i / 4u].k[i % 4u] == p;
+            if (here && !is_known(p, ui.trk))
+                n += !wrong;
+            else if (here && wrong && clamp(fk_value(p, ui.trk, prm_addr(p, ui.trk, PRM[p].rb)), PRM[p].min, PRM[p].max) != get(p, 0) && p != X_ON)
+                n++;
+        }
+    return n;
+}

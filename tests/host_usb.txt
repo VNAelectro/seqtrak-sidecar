@@ -1,0 +1,24 @@
+# GLO > Connection > USB: Host. The SEQTRAK is the device: SysEx travels in packets.
+wait 1500
+tap GLO
+wait 40
+turn ALGO 2 200
+expect sub 2
+usbh plug SEQTRAK
+turn K1 1 200
+wait 3000
+expect linked 1
+tap HOME
+tap HOME
+wait 40
+out
+key b4 down
+wait 60
+key b4 up
+wait 60
+expect_out USBH B4 17 7F
+tap HOME
+wait 60
+usbh midi B7 4A 21
+wait 40
+expect k1 33

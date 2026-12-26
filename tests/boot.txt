@@ -1,0 +1,12 @@
+# the power-on animation: it ends by itself, and a key pressed during it plays and ends it
+wait 1000
+expect boot 1
+key b0 down
+wait 60
+expect_out USB 97 36 64
+expect boot 0
+key b0 up
+reboot
+wait 3700
+expect boot 0
+expect page 6

@@ -1,0 +1,21 @@
+# Mix & mute: a muted track's black key keeps a faint light, all through its blink (in leds: # lit, + faint, . off)
+wait 5500
+tap HOME
+wait 60
+expect sub 1
+leds
+key b2 down
+wait 40
+key b2 up
+wait 200
+leds
+wait 500
+leds
+key b2 down
+wait 40
+key b2 up
+wait 60
+leds
+tap HOME
+wait 60
+leds

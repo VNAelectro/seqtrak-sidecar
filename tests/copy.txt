@@ -1,0 +1,172 @@
+# REC: pattern copy, against a simulated SEQTRAK
+wait 5500
+tap REC
+wait 200
+expect page 11
+expect copysrc 0
+shot 1-open.png
+# the mode is not read yet: patterns 4 to 6 are refused
+key w4 down
+wait 40
+key w4 up
+expect copysrc 0
+expect_sysex F0 43 30 7F 1C 0C 30 40 79 F7
+sysex F0 43 10 7F 1C 0C 30 40 79 01 F7
+sysex F0 43 10 7F 1C 0C 01 10 20 00 F7
+wait 100
+expect_sysex F0 43 30 7F 1C 0C 01 10 3C F7
+sysex F0 43 10 7F 1C 0C 01 10 3C 01 F7
+sysex F0 43 10 7F 1C 0C 01 11 3C 01 F7
+sysex F0 43 10 7F 1C 0C 01 12 3C 03 F7
+wait 60
+# the source: KICK, pattern 2. Nothing is muted and no note is played
+out
+key b0 down
+wait 40
+key b0 up
+key w1 down
+wait 40
+key w1 up
+wait 60
+expect copysrc 12
+expect m1 0
+expect track 8
+expect_no_out USB B0 17 7F
+expect_no_out USB 97 36 64
+wait 2300
+shot 2-source.png
+# REC held + SNARE + pattern 5: copy, then paste
+sysex_out
+press REC
+wait 100
+key b1 down
+wait 40
+key b1 up
+wait 40
+shot 3-target.png
+key w4 down
+wait 40
+key w4 up
+wait 150
+expect_sysex F0 43 10 7F 1C 0C 77 01 20 00 01 F7
+expect_sysex F0 43 10 7F 1C 0C 77 01 21 01 04 F7
+wait 150
+sysex F0 43 10 7F 1C 0C 30 50 18 00 20 F7
+sysex F0 43 10 7F 1C 0C 30 51 1E 00 20 F7
+wait 200
+shot 4-pasted.png
+# still held: twice more, quickly, on the same track; both go
+sysex_out
+key w0 down
+wait 20
+key w0 up
+key w2 down
+wait 20
+key w2 up
+wait 900
+expect_sysex F0 43 10 7F 1C 0C 77 01 21 01 00 F7
+expect_sysex F0 43 10 7F 1C 0C 77 01 21 01 02 F7
+wait 1200
+# CLAP is a drum kit here, SYNTH 1 a synth: refused, and the target stays SNARE
+key b2 down
+wait 40
+key b2 up
+wait 60
+shot 5-refused.png
+key b7 down
+wait 40
+key b7 up
+# not while playing
+midi FA 00 00
+wait 60
+sysex_out
+key w3 down
+wait 40
+key w3 up
+wait 500
+expect pastes 3
+shot 6-playing.png
+midi FC 00 00
+wait 60
+# the source itself is refused
+key b0 down
+wait 40
+key b0 up
+key w1 down
+wait 40
+key w1 up
+wait 400
+expect pastes 3
+# releasing REC after using keys stays on the page; a tap leaves to where we were
+release REC
+wait 60
+expect page 11
+tap REC
+wait 60
+expect page 6
+# DX algorithm: 0 to 11
+turn SELECT 2 200
+tap EDIT
+wait 60
+turn K1 30 60
+expect k1 11
+expect_out USB B9 74 0B
+# SAMPLER: the pad is the channel for bank 62
+turn SELECT 1 200
+out
+turn PRESET 1 200
+wait 200
+expect_out USB B0 00 3E
+expect_out USB C0 01 00
+# 3 or 6 patterns: GLO > Project, KNOB4
+tap GLO
+wait 1500
+expect k4 1
+sysex_out
+turn K4 -1 100
+wait 100
+expect k4 1
+shot 7-confirm-glo.png
+# no answer: nothing changes
+wait 4300
+expect k4 1
+# REC says yes, and does not open the copy page
+turn K4 -1 100
+wait 60
+tap REC
+wait 100
+expect k4 0
+expect page 5
+expect_sysex F0 43 10 7F 1C 0C 30 40 79 00 F7
+wait 400
+# the SEQTRAK did not take it: the screen goes back to the truth
+sysex F0 43 10 7F 1C 0C 30 40 79 01 F7
+wait 60
+expect k4 1
+sysex F0 43 10 7F 1C 0C 30 40 79 00 F7
+wait 60
+expect k4 0
+# the same on the copy page, KNOB1: 6 needs no question
+tap REC
+wait 200
+sysex F0 43 10 7F 1C 0C 30 40 79 00 F7
+wait 100
+shot 8-three.png
+sysex_out
+turn K1 1 100
+wait 100
+expect_sysex F0 43 10 7F 1C 0C 30 40 79 01 F7
+wait 400
+sysex F0 43 10 7F 1C 0C 30 40 79 01 F7
+wait 2500
+expect k1 1
+turn K1 -1 100
+wait 100
+shot 9-confirm-copy.png
+# turned back right: no
+turn K1 1 100
+wait 60
+expect k1 1
+tap REC
+wait 100
+expect page 5

@@ -1,0 +1,118 @@
+# the sound families: OCT held, then PRESETS or a white key
+wait 5500
+expect track 8
+expect fam 1
+expect oct 0
+# a short press alone: the octave, on release
+press OCT+
+wait 60
+expect oct 0
+# the family loaded is asked for
+expect_sysex F0 43 30 7F 1C 0C 31 07 67 F7
+release OCT+
+wait 60
+expect oct 1
+tap OCT-
+wait 60
+expect oct 0
+# the SEQTRAK answers: Pad, number 6
+sysex F0 43 10 7F 1C 0C 31 07 67 05 F7
+wait 60
+expect fam 6
+# held: the list; one click, the next family, its first sound (Strings, 1439)
+out
+press OCT+
+wait 500
+expect famlist 1
+shot 1-list.png
+turn PRESET 1 100
+wait 250
+expect fam 7
+expect snd 584
+expect_out USB B7 00 3F
+expect_out USB B7 20 0B
+expect_out USB C7 1E 00
+# the second white key (w1 here): Lead (951); no note, no track change
+out
+key w1 down
+wait 60
+key w1 up
+wait 60
+expect fam 2
+expect snd 96
+expect track 8
+expect_out USB C7 36 00
+expect_no_out USB 97 37 64
+# round the ends
+turn PRESET -2 300
+wait 250
+expect fam 15
+turn PRESET 1 300
+wait 250
+expect fam 1
+release OCT+
+wait 60
+expect famlist 0
+expect oct 0
+# PRESETS alone: sound by sound
+turn PRESET 1 300
+wait 200
+expect snd 2
+# OCT- does the same; from inside a family, left goes to the one before
+press OCT-
+wait 30
+turn PRESET -1 300
+wait 200
+expect fam 15
+# SELECT meanwhile: the other track's families
+turn SELECT 3 300
+wait 200
+expect track 11
+key w14 down
+wait 60
+key w14 up
+expect fam 15
+expect snd 391
+shot 2-sampler.png
+release OCT-
+wait 60
+expect oct 0
+# both OCT together: nothing
+press OCT-
+press OCT+
+wait 600
+expect famlist 0
+release OCT-
+release OCT+
+wait 60
+expect oct 0
+# a long press without a choice: only a look at the list
+press OCT+
+wait 600
+expect famlist 1
+release OCT+
+wait 60
+expect oct 0
+# a drum track
+tap FX
+turn SELECT 2 300
+wait 100
+expect track 2
+press OCT+
+key w1 down
+wait 60
+key w1 up
+wait 60
+shot 3-drum.png
+expect snd 113
+release OCT+
+wait 60
+shot 4-after.png
+# the copy page: OCT does nothing while REC is held
+press REC
+wait 60
+press OCT+
+wait 600
+expect famlist 0
+release OCT+
+release REC

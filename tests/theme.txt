@@ -1,0 +1,34 @@
+# the Display page: light or dark, kept over a restart
+wait 5500
+tap GLO
+wait 60
+turn ALGO 3 200
+wait 60
+expect sub 3
+expect k1 0
+shot 1-light.png
+turn K1 1 200
+wait 60
+expect k1 1
+shot 2-dark.png
+wait 4000
+reboot
+wait 5500
+shot 3-home-dark.png
+tap GLO
+wait 60
+turn ALGO 3 200
+wait 60
+expect k1 1
+turn K1 -1 200
+wait 60
+expect k1 0
+# GLO again from another page opens its first page; pressed there, the next one
+tap HOME
+wait 60
+tap GLO
+wait 60
+expect sub 0
+tap GLO
+wait 60
+expect sub 1

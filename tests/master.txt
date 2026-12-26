@@ -1,0 +1,52 @@
+# MASTER: the SEQTRAK's master volume, speaker or headphones, without a jump
+wait 5500
+sysex_out
+# it was at 64; the headphones are at 41: nothing is sent until the knob passes 41
+master 3000
+wait 60
+expect_sysex F0 43 30 7F 1C 0C 01 10 07 F7
+sysex F0 43 10 7F 1C 0C 01 10 07 01 F7
+sysex F0 43 10 7F 1C 0C 00 00 01 29 F7
+wait 60
+shot 1-turn.png
+expect vol 41
+master 2000
+wait 60
+expect vol 41
+master 1200
+wait 60
+expect vol 37
+expect_sysex F0 43 10 7F 1C 0C 00 00 01 25 F7
+shot 2-live.png
+master 1500
+wait 60
+expect vol 47
+# never the project's volume
+expect pvol 127
+# changed with VOL+ on the SEQTRAK: the knob lets go
+wait 600
+sysex F0 43 10 7F 1C 0C 00 00 01 50 F7
+wait 60
+master 1700
+wait 60
+expect vol 80
+# later, headphones unplugged: the speaker, at its own level
+wait 2500
+master 2000
+wait 60
+sysex F0 43 10 7F 1C 0C 01 10 07 00 F7
+sysex F0 43 10 7F 1C 0C 00 00 00 3D F7
+wait 60
+sysex_out
+master 2100
+wait 60
+expect vol 65
+expect_sysex F0 43 10 7F 1C 0C 00 00 00 41 F7
+# the project's volume: GLO, KNOB3
+tap GLO
+wait 1500
+sysex_out
+turn K3 -1 300
+wait 60
+expect_sysex F0 43 10 7F 1C 0C 30 40 66 7E F7
+shot 3-project.png

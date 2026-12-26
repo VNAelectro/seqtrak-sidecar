@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "sidecar",
+  "name": "SEQTRAK Sidecar",
+  "license": "MPL-2.0",
+  "tagline": "The FM-1 as a SEQTRAK controller",
+  "description": "Sidecar turns the M-VAVE FM-1 into a controller for the Yamaha SEQTRAK.",
+  "tags": ["controller", "midi"],
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-midi-host", "velocity", "pressure", "screen-reader"]
+  }
+}

@@ -1,0 +1,544 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* The dialogue with the SEQTRAK. CC for the sound, SysEx for the rest (SEQTRAK Data List, MIDI Data Format):
+ *   change a parameter     F0 43 10 7F 1C 0C ah am al dd.. F7
+ *   request it             F0 43 30 7F 1C 0C ah am al F7   (the SEQTRAK answers with a change)
+ * Out of the box the SEQTRAK sends notes over USB, but neither CC nor SysEx: link_hello turns that on when Readback is On. */
+
+/* a SysEx address from its three bytes, as Yamaha writes it. Needed for those in 01 xx xx: written as one number they look
+ * like the chip's registers to fm1-base's build, which refuses them in an app */
+#define SX_AD(ah, am, al) ((uint32_t)(ah) << 16 | (uint32_t)(am) << 8 | (uint32_t)(al))
+
+static uint32_t link_seen;               /* the last time the SEQTRAK spoke SysEx (0: never) */
+static uint32_t link_id, hello_t;
+static uint32_t smp_len;                 /* SAMPLER: the length of the sample being edited, 0: not read */
+static uint8_t smp_empty;                /* 1: that slot has no sample */
+static uint8_t dx_op = 1;                /* DX: the operator being edited, 1 to 4 */
+#define NOP 4u
+#define NSMP 7u                          /* SAMPLER's samples */
+#define SMP_NOTE 60u                     /* the note that plays sample 1, the others follow by semitones. Yamaha does not say:
+                                          * a user's report (Gearspace: sample 3 on D4, 7 on F#4). To check on a SEQTRAK */
+#define SNAME 21u
+static char smp_name[NSMP][SNAME + 1u];  /* their names, read one character at a time */
+static uint32_t smp_snd[NSMP];           /* the sound PRESETS last chose for each, plus 1 (0: none) */
+static void smp_want(void);
+static void smp_forget(uint32_t e)       /* another sample in slot e, 0 to 6 */
+{
+    smp_name[e][0] = 0;
+    if (e + 1u == set.pad)
+        smp_want();
+}
+
+static int linked(void) { return set.usb_host ? plat_usb_host_state() == USBH_CONNECTED : plat_usb_session() != 0; }
+
+#ifdef PLAT_HOST
+static int fk_on(void);
+static void fk_midi(uint32_t st, uint32_t d1, uint32_t d2);
+static void fk_sysex(const uint8_t *f, uint32_t n);
+#endif
+static void midi_out(uint32_t st, uint32_t d1, uint32_t d2)
+{
+#ifdef PLAT_HOST
+    if (fk_on())
+        fk_midi(st, d1, d2);
+#endif
+    uint32_t cin = st >= 0xF8u ? 0xFu : st >> 4;
+    plat_midi_send(cin | st << 8 | (d1 & 0x7Fu) << 16 | (d2 & 0x7Fu) << 24, TO_USB);
+}
+
+static int sysex_out(const uint8_t *f, uint32_t n)     /* F0 .. F7; 0: sent */
+{
+    uint32_t i;
+#ifdef PLAT_HOST
+    if (fk_on()) {
+        fk_sysex(f, n);
+        return 0;
+    }
+#endif
+    if (!set.usb_host)
+        return plat_sysex_room() >= n + 3u ? plat_sysex_send(f, n) : -1;
+    if (plat_midi_out_room(TO_USB) < n / 3u + 2u)
+        return -1;
+    for (i = 0; i < n; i += 3u) {        /* as host: the USB-MIDI packets one by one */
+        uint32_t left = n - i, cin = left > 3u ? 4u : 4u + left;
+        plat_midi_send(cin | (uint32_t)f[i] << 8 | (left > 1u ? (uint32_t)f[i + 1u] << 16 : 0u) |
+                           (left > 2u ? (uint32_t)f[i + 2u] << 24 : 0u), TO_USB);
+    }
+    return 0;
+}
+
+static int sx_write(uint32_t addr, const uint8_t *d, uint32_t n)
+{
+    uint8_t f[16] = {0xF0, 0x43, 0x10, 0x7F, 0x1C, 0x0C, (uint8_t)(addr >> 16), (uint8_t)(addr >> 8 & 0x7Fu), (uint8_t)(addr & 0x7Fu)};
+    uint32_t i;
+    for (i = 0; i < n; i++)
+        f[9u + i] = d[i] & 0x7Fu;
+    f[9u + n] = 0xF7;
+    return sysex_out(f, 10u + n);
+}
+static int sx_ask(uint32_t addr)
+{
+    uint8_t f[10] = {0xF0, 0x43, 0x30, 0x7F, 0x1C, 0x0C, (uint8_t)(addr >> 16), (uint8_t)(addr >> 8 & 0x7Fu), (uint8_t)(addr & 0x7Fu), 0xF7};
+    return sysex_out(f, sizeof f);
+}
+
+static uint8_t xl;
+static void deep_forget(void);
+static int deep_flush(void);
+static void ask(uint32_t p, uint32_t t);          /* read.c */
+static void ask_track(uint32_t t);
+static void rd_check(uint32_t p, uint32_t t);
+static void rd_loading(uint32_t trks, uint32_t ms);
+static void rd_answer(uint32_t a);
+static int read_sysex(uint32_t a, const uint8_t *d, uint32_t n);
+static void redraw_soon(void);
+static void rq_name_done(uint32_t t);
+static uint32_t sx_ms;                   /* the last change sent: they go out 2 ms apart, as Yamaha's app does */
+static uint32_t sx_burst;                /* 1: all at once, before leaving a layer, an operator, a sample */
+static int deep_sysex(uint32_t a, const uint8_t *d, uint32_t len);
+/* a parameter's address for a track: the part nibble, the sample, the layer, the pattern */
+static uint32_t prm_addr(uint32_t p, uint32_t t, uint32_t base)
+{
+    const param_t *q = &PRM[p];
+    if (q->fl & F_PAD)
+        return (base | (set.pad - 1u) << 12) + (p == P_SDEC && get(P_SGATE, t) ? 3u : 0u);
+        /* 50 eA xx, 41 eA xx: e = 0 to 6. The decay of a sample in Gate mode is its release (41 eA 37) */
+    if (q->fl & F_DX)
+        return base;                                   /* 48 09 xx */
+    if (q->fl & F_OP)
+        return base | (dx_op - 1u) << 12;              /* 49 o9 xx: o = 0 to 3 */
+    if (q->fl & F_PART)
+        base += t << 8;
+    if (q->fl & F_ELM)
+        return base | (uint32_t)xl << 12;              /* 41 ep xx, 42 ep xx: e = 0 to 7 */
+    if (p == P_LEN)
+        base += 2u * (uint32_t)get(P_PATT, t);
+    if (TRK[t].type == T_DX && p == P_ATT)
+        base = 0x311001u + (t << 8);                   /* DX: the carriers' attack and decay */
+    if (TRK[t].type == T_DX && p == P_DEC)
+        base = 0x311002u + (t << 8);
+    if (TRK[t].type == T_SYNTH && p == P_DEC)
+        base = 0x311000u + (t << 8);
+    return base;
+}
+
+/* does this parameter exist for this track type? */
+static int applies(uint32_t p, uint32_t t)
+{
+    uint32_t y = TRK[t].type;
+    if (p == P_PITCH)
+        return y == T_DRUM;
+    if (p >= P_MODE && p <= P_OCT)
+        return y == T_SYNTH || y == T_DX;
+    if (p >= P_ALGO && p <= P_EL4)
+        return y == T_DX;
+    if (p >= P_START && p <= P_PDT)
+        return y == T_SMP;
+    if (p >= P_ARP && p <= P_AQS)
+        return y == T_SYNTH || y == T_DX;
+    return 1;
+}
+
+static int readable(uint32_t p, uint32_t t)            /* can its value be read? SAMPLER's EQ is each sample's own */
+{
+    return PRM[p].rb && applies(p, t) && !(TRK[t].type == T_SMP && (p == P_EQL || p == P_EQH));
+}
+
+static int send_cc(uint32_t p, uint32_t t, int32_t v)
+{
+    uint32_t ch = PRM[p].fl & F_GLOB ? 0u : t, d = (uint32_t)v;
+    if (p == P_MUTE || p == P_SUST)
+        d = v ? 127u : 0u;
+    if (p == P_SOLO)
+        d = v ? t + 1u : 0u;                           /* solo carries the track number */
+    if (plat_midi_out_room(TO_USB) < 8u)
+        return 0;
+    midi_out(0xB0u | ch, PRM[p].a, d);
+    return 1;
+}
+
+static int send_sx(uint32_t p, uint32_t t, int32_t v)
+{
+    const param_t *q = &PRM[p];
+    uint32_t a = prm_addr(p, t, q->a), n = 1, now = plat_ms();
+    uint8_t d[4];
+    if (now - sx_ms < 2u && !sx_burst)
+        return 0;
+    if (q->fl & F_POINT) {                             /* 24 bits as 4 x 7, in proportion to the length read */
+        uint32_t x = smp_len / 100u * (uint32_t)v + smp_len % 100u * (uint32_t)v / 100u;
+        if (!smp_len)
+            return 1;
+        if (p == P_END)
+            x |= 0xFu;
+        if (p == P_LLEN && x < 0x50u)
+            x = 0x50u;
+        d[0] = (uint8_t)(x >> 21 & 7u);
+        d[1] = (uint8_t)(x >> 14 & 0x7Fu);
+        d[2] = (uint8_t)(x >> 7 & 0x7Fu);
+        d[3] = (uint8_t)(x & 0x7Fu);
+        n = 4;
+    } else if (q->fl & F_SIZE2) {
+        uint32_t x = (uint32_t)(v + q->bias), w = p == X_DETU ? 4u : 7u;               /* Detune: two halves of a byte */
+        d[0] = (uint8_t)(x >> w & 0x7Fu);
+        d[1] = (uint8_t)(x & ((1u << w) - 1u));
+        n = 2;
+    } else {
+        d[0] = (uint8_t)((v + q->bias) & 0x7F);
+    }
+    if (p == P_SDEC && !get(P_SGATE, t) && sx_write(a + 1u, d, n))      /* Trigger mode: decay 1 and decay 2 */
+        return 0;
+    sx_ms = now;
+    return sx_write(a, d, n) == 0;
+}
+
+/* changed values go out, only the latest when a knob moves fast; mutes first */
+static void seq_flush(uint32_t max)
+{
+    static uint32_t at;
+    uint32_t i, t, p, now = plat_ms();
+    if (!linked())
+        return;
+    for (t = 0; t < NT; t++)
+        if (dirty[t][P_MUTE] && send_cc(P_MUTE, t, val[t][P_MUTE])) {
+            dirty[t][P_MUTE] = 0;
+            sent_at[t][P_MUTE] = now;
+            rd_check(P_MUTE, t);
+        }
+    if (!deep_flush())
+        return;
+    for (i = 0; i < NT * NP && max; i++, at = (at + 1u) % (NT * NP)) {
+        t = at / NP;
+        p = at % NP;
+        if (!dirty[t][p])
+            continue;
+        if (PRM[p].kind == K_CC ? !send_cc(p, t, val[t][p]) : !send_sx(p, t, val[t][p]))
+            return;                                    /* no more room: next pass */
+        dirty[t][p] = 0;
+        sent_at[t][p] = now;
+        rd_check(p, t);
+        max--;
+    }
+}
+
+/* ---------------------------------------------------------- sounds, project --- */
+static void bank_pc(uint32_t t, uint32_t msb, uint32_t n)
+{
+    midi_out(0xB0u | t, 0, msb);
+    midi_out(0xB0u | t, 32, n >> 7);
+    midi_out(0xC0u | t, n & 0x7Fu, 0);
+}
+static void forget_sound(uint32_t t)     /* another sound: its settings are no longer known */
+{
+    uint32_t p;
+    for (p = P_REV; p <= P_FX3; p++)
+        if (!(PRM[p].fl & F_GLOB) && p != P_MUTE && p != P_SOLO) {
+            known[t][p] = 0;
+            dirty[t][p] = 0;
+        }
+    if (t == ui.trk)
+        deep_forget();
+}
+static void sound_send(uint32_t t)       /* sounds 63/x, samples 62/x, 128 per bank */
+{
+    if (TRK[t].type == T_SMP)
+        bank_pc(set.pad - 1u, 62, set.snd[t]);         /* bank 62: the channel is the sample, not the track */
+    else
+        bank_pc(t, 63, set.snd[t]);
+    forget_sound(t);
+    if (TRK[t].type == T_SMP) {
+        smp_len = 0;
+        smp_empty = 0;
+        smp_forget(set.pad - 1u);
+    }
+    ask_track(t);
+    rd_loading(1u << t, 150);                        /* time for it to load */
+}
+static void learn(uint32_t p, uint32_t t, int32_t v)   /* a value coming from the SEQTRAK */
+{
+    uint32_t s = slot(p, t);
+    if (known[s][p] && get(P_LDEPTH, t) && LFO_DEST[get(P_LDEST, t)] == p)
+        return;                          /* the FM-1's LFO moves it: not the knob's value */
+    if (dirty[s][p] || (sent_at[s][p] && plat_ms() - sent_at[s][p] < 400u))
+        return;                          /* it is being turned right now: this is an echo */
+    v = clamp(v, PRM[p].min, PRM[p].max);
+    if (known[s][p] && val[s][p] == v)
+        return;
+    val[s][p] = (int16_t)v;
+    known[s][p] = 1;
+    if (p == P_PATT)
+        ask(P_LEN, t);
+    redraw_soon();
+}
+
+static int copy_sysex(uint32_t a, const uint8_t *d, uint32_t n);
+static int master_sysex(uint32_t a, const uint8_t *d, uint32_t n);
+int app_sysex(const uint8_t *p, uint32_t n)            /* the bytes between F0 and F7 */
+{
+    uint32_t a, k, t, len, x = 0, i;
+    const uint8_t *d = p + 8;
+    if (n < 9u || p[0] != 0x43u || (p[1] & 0x70u) != 0x10u || p[2] != 0x7Fu || p[3] != 0x1Cu || p[4] != 0x0Cu)
+        return 0;
+    link_seen = plat_ms() | 1u;
+    a = (uint32_t)p[5] << 16 | (uint32_t)p[6] << 8 | p[7];
+    len = n - 8u;
+    rd_answer(a);
+    if (read_sysex(a, d, len) || fam_sysex(a, d, len) || copy_sysex(a, d, len) || master_sysex(a, d, len))
+        return 1;
+    t = p[6] & 0x0Fu;
+    if (p[5] == 1u && (p[6] & 0x70u) == 0x10u && t < NT && p[7] == 0x35u && len > 1u) {    /* the sound's name: groups of */
+        char old[sizeof ui.name[0]];
+        for (i = 0; i < sizeof old; i++)
+            old[i] = ui.name[t][i];
+        for (i = 0, k = 0; i < len && k < 24u; i++)            /* 8, the first holding the seven others' top bits */
+            if (i % 8u)
+                ui.name[t][k++] = d[i] >= 32u && d[i] < 127u ? (char)d[i] : (d[i] ? '?' : 0);
+        ui.name[t][k] = 0;
+        for (i = 0; old[i] && old[i] == ui.name[t][i]; i++) {}
+        if (old[i] == ui.name[t][i])
+            return 1;
+        if (old[0] && !(ui.snd_t && t == ui.trk)) {    /* another sound since: its settings too */
+            forget_sound(t);
+            ask_track(t);
+            rq_name_done(t);
+        }
+        redraw_soon();
+        return 1;
+    }
+    if (p[5] == 0x50u && t == 10u && (p[6] >> 4) < NSMP && p[7] < 24u) {   /* a sample's name */
+        char *w = smp_name[p[6] >> 4];
+        for (i = 0; i < len && p[7] + i < 24u; i++) {
+            k = p[7] + i;
+            if (k % 8u)
+                w[k / 8u * 7u + k % 8u - 1u] = d[i] >= 32u && d[i] < 127u ? (char)d[i] : (d[i] ? '?' : 0);
+        }
+        redraw_soon();
+        return 1;
+    }
+    (void)deep_sysex(a, d, len);         /* some addresses are in both lists: a drum's pitch and decay */
+    for (k = 1; k < NP; k++) {
+        const param_t *q = &PRM[k];
+        uint32_t tr = q->fl & F_PART ? t : q->fl & F_PAD ? 10u : q->fl & (F_DX | F_OP) ? 9u : 0u;
+        if (!q->rb || tr >= NT || !readable(k, tr) || prm_addr(k, tr, q->rb) != a)
+            continue;
+        if (q->fl & F_POINT) {
+            if (len < 4u)
+                return 1;
+            x = (uint32_t)(d[0] & 7u) << 21 | (uint32_t)d[1] << 14 | (uint32_t)d[2] << 7 | d[3];
+            if (k == P_END && !smp_len && x) {
+                smp_len = x;             /* 100 % = the end found when the sample was read */
+                smp_empty = 0;
+                ask(P_START, 10);
+                ask(P_LLEN, 10);
+            }
+            if (k == P_END && !x) {      /* an empty slot */
+                smp_empty = 1;
+                redraw();
+            }
+            if (smp_len)
+                learn(k, tr, (int32_t)((x / 16u * 100u + smp_len / 32u) / (smp_len / 16u + 1u)));
+            return 1;
+        }
+        x = q->fl & F_SIZE2 && len >= 2u ? (uint32_t)d[0] << 7 | d[1] : d[0];
+        if (k == P_MUTE)
+            x = x != 0;
+        x -= q->kind == K_SX ? (uint32_t)(int32_t)q->bias : 0u;
+        if (k == P_SGATE && (int32_t)x != get(k, tr)) {        /* its decay is at another address */
+            known[10][P_SDEC] = 0;
+            ask(P_SDEC, 10);
+        }
+        learn(k, tr, (int32_t)x);
+        return 1;
+    }
+    return 1;
+}
+
+static void midi_msg(uint32_t pkt)
+{
+    uint32_t st = pkt >> 8 & 0xFFu, d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu, t = st & 0x0Fu, p;
+    static uint8_t msb[16], lsb[16];
+    if (st == 0xF8u) {                   /* the SEQTRAK's clock: 24 per quarter note */
+        ui.clk_t = plat_ms() | 1u;
+        ui.beat += 1.0f / 24.0f;
+    } else if (st == 0xFAu || st == 0xFBu || st == 0xFCu) {
+        ui.playing = st != 0xFCu;
+        if (st == 0xFAu)
+            ui.beat = 0;
+        if (st == 0xFCu)
+            act_stop();
+        redraw();
+    } else if (((st & 0xF0u) == 0x90u || (st & 0xF0u) == 0x80u) && t < NT) {
+        act_note(t, d1, (st & 0xF0u) == 0x90u ? d2 : 0u);
+    } else if ((st & 0xF0u) == 0xB0u && t < NT) {
+        if (d1 == 120u || d1 == 123u) {
+            act_release(t);              /* all sound off, all notes off */
+        } else if (d1 == 0u) {
+            msb[t] = (uint8_t)d2;
+        } else if (d1 == 32u) {
+            lsb[t] = (uint8_t)d2;
+        } else {
+            for (p = 1; p < NP; p++)
+                if (PRM[p].kind == K_CC && PRM[p].a == d1 && (!(PRM[p].fl & F_GLOB) || t == 0) && applies(p, t)) {
+                    if (p == P_MUTE)
+                        d2 = d2 >= 64u;
+                    if (p != P_SOLO && !(get(P_LDEPTH, t) && LFO_DEST[get(P_LDEST, t)] == p))
+                        learn(p, t, (int32_t)d2);
+                }
+        }
+    } else if ((st & 0xF0u) == 0xC0u && t < NT && (msb[t] == 63u || (msb[t] == 62u && t < NSMP))) {
+        uint32_t n = (uint32_t)lsb[t] << 7 | d1;       /* a sound chosen on the SEQTRAK */
+        if (msb[t] == 62u) {             /* bank 62: a sample, the channel says which */
+            smp_forget(t);
+            smp_snd[t] = n + 1u;
+            if (t != set.pad - 1u)
+                return;
+            t = 10;
+        } else if (TRK[t].type == T_SMP)
+            return;
+        if (n >= TRK[t].snd0 && n <= TRK[t].snd1 && !ui.snd_t) {
+            set.snd[t] = (uint16_t)n;
+            snd_heard(t);
+            ui.name[t][0] = 0;
+            forget_sound(t);
+            ask_track(t);
+            rd_loading(1u << t, 150);
+            redraw();
+        }
+    }
+}
+
+static void midi_in(void)
+{
+    static uint8_t sx[160];
+    static uint32_t sn;
+    uint32_t pkt, cin, i, n;
+    int port;
+    while (plat_midi_in(&pkt, &port))
+        if (port == PORT_USB)
+            midi_msg(pkt);
+    while (plat_usb_host_rx(&pkt)) {     /* as host: raw packets, SysEx included */
+        cin = pkt & 0x0Fu;
+        if (cin >= 4u && cin <= 7u && (cin != 5u || sn)) {
+            n = cin == 4u ? 3u : cin - 4u;
+            for (i = 0; i < n; i++) {
+                uint8_t b = (uint8_t)(pkt >> (8u + 8u * i));
+                if (b == 0xF0u)
+                    sn = 0;
+                if (sn < sizeof sx)
+                    sx[sn++] = b;
+            }
+            if (cin != 4u) {
+                if (sn > 2u && sx[0] == 0xF0u && sx[sn - 1u] == 0xF7u)
+                    (void)app_sysex(sx + 1, sn - 2u);
+                sn = 0;
+            }
+        } else {
+            midi_msg(pkt);
+        }
+    }
+}
+
+/* --------------------------------------------------------- values as text --- */
+static const char *const N_LDST[] = {"Level", "Pitch", "Cutoff", "Reso", "Pan"};
+/* full: the whole name (screen reader, titles); otherwise what fits in a cell */
+static void value_text(uint32_t p, uint32_t t, char *b, int full)
+{
+    int32_t v = get(p, t);
+    uint32_t f = PRM[p].fmt;
+    const char *s = 0;
+    b[0] = 0;
+    if (!is_known(p, t)) {
+        text_cat(b, "--");
+        return;
+    }
+    if (f >= V_LISTS) {
+        text_cat(b, LISTS[f - V_LISTS].name[v - LISTS[f - V_LISTS].lo]);
+        return;
+    }
+    switch (PRM[p].fmt) {
+    case V_SIGN64: sign_text(v - 64, b); return;
+    case V_SIGN: sign_text(v, b); return;
+    case V_PCT: int_text(v, b); text_cat(b, "%"); return;
+    case V_PLUS1: int_text(v + 1, b); return;
+    case V_PMODE: int_text(v ? 6 : 3, b); return;
+    case V_NOTE:                         /* 0 is C-2, as Yamaha counts */
+        text_cat(b, N_KEY[v % 12]);
+        while (*b)
+            b++;
+        int_text(v / 12 - 2, b);
+        return;
+    case V_TENTH: case V_TENTHS:
+        if (v < 0 || (v && f == V_TENTHS))
+            *b++ = v < 0 ? '-' : '+';
+        v = v < 0 ? -v : v;
+        *b = 0;
+        int_text(v / 10, b);
+        text_cat(b, ".");
+        while (*b)
+            b++;
+        int_text(v % 10, b);
+        return;
+    case V_KF: sign_text((v - 64) * 200 / 64, b); text_cat(b, "%"); return;
+    case V_FREQ2: case V_FREQ3:
+        v = (f == V_FREQ2 ? F2_HZ : F3_HZ)[v];
+        if (v < 1000) {
+            int_text(v, b);
+            return;
+        }
+        int_text(v / 1000, b);
+        text_cat(b, ".");
+        while (*b)
+            b++;
+        int_text(v / 100 % 10, b);
+        text_cat(b, "k");
+        return;
+    case V_LDST:                         /* 0 to 23, 32 to 55: a parameter of the sound's two effects */
+        if (v < 64) {
+            text_cat(b, v < 32 ? "FX A " : "FX B ");
+            int_text(v % 32 + 1, b + 5);
+        } else {
+            text_cat(b, N_LDST[v - 64]);
+        }
+        return;
+    case V_BOX:                          /* which of the sound LFO's targets act here */
+        for (f = 0; f < 3u; f++)
+            *b++ = v >> f & 1 ? (char)('1' + f) : '-';
+        *b = 0;
+        return;
+    case V_PAN:
+        if (v == 64) {
+            text_cat(b, "C");
+        } else {
+            text_cat(b, v < 64 ? "L" : "R");
+            int_text(v < 64 ? 64 - v : v - 64, b + 1);
+        }
+        return;
+    case V_ONOFF: s = N_ONOFF[v]; break;
+    case V_MODE: s = N_MODE[v]; break;
+    case V_QUANT: s = N_QUANT[v]; break;
+    case V_KEY: s = N_KEY[v]; break;
+    case V_WAVE: s = N_WAVE[v]; break;
+    case V_DEST: s = N_DEST[v]; break;
+    case V_SPEED: s = N_SPEED[v]; break;
+    case V_SYNC: s = N_SYNC[v]; break;
+    case V_MEM: s = N_MEM[v]; break;
+    case V_SCOPE: s = N_SCOPE[v]; break;
+    case V_USB: s = N_USB[v]; break;
+    case V_THEME: s = N_THEME[v]; break;
+    case V_VEL: s = N_VEL[v]; break;
+    case V_DXW: s = N_DXW[v]; break;
+    case V_FBT: s = N_FBT[v]; break;
+    case V_FQM: s = N_FQM[v]; break;
+    case V_ARP:
+        if (full)
+            s = N_ARP[v];
+        break;
+    case V_FXT: case V_FXM: case V_FXR: case V_FXD:
+        if (full)
+            s = fx_of(p, t)->name;
+        break;
+    default: break;
+    }
+    if (s)
+        text_cat(b, s);
+    else
+        int_text(v, b);
+}
