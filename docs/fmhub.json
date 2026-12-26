@@ -1,0 +1,12 @@
+{
+  "what": "Turns the FM-1 into a hands-on controller for the Yamaha SEQTRAK: mute the 11 tracks on the black keys, mix, play and edit sounds, copy patterns, all with names and values on screen. It makes no sound of its own: you need a SEQTRAK, connected by USB-C.",
+  "displayname": "SEQTRAK Sidecar",
+  "author": "VNA",
+  "kinds": [
+    "other"
+  ],
+  "image": "docs/images/home-mix.png",
+  "color": "#F06838",
+  "sounds": "none",
+  "verify": "hub-93d5eaa6"
+}
