@@ -10,6 +10,15 @@ A firmware that turns the M-VAVE FM-1 into a hands-on controller for the Yamaha 
 
 <p align="center"><b><a href="#download-and-install">Download and install</a></b> · <a href="docs/MANUAL.md">Manual</a> · <a href="docs/BUILDING.md">Build it yourself</a></p>
 
+## One cable. That's it.
+
+<p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/connection-dark.svg"><img src="docs/images/connection.svg" width="860" alt="The FM-1 and the SEQTRAK, joined by one USB-C cable. Each runs on its own battery."></picture>
+</p>
+
+The SEQTRAK's USB-C port can act as a **USB host**. So one ordinary USB-C cable between the two is all it takes: **no computer, no
+hub, no MIDI interface, no power supply**. Both have a built-in battery: play on stage, on a train, on the sofa.
+
 ## Why
 
 I think the SEQTRAK is brilliant. A whole groovebox in something that thin: drums, synths, FM, a sampler, effects.
@@ -73,7 +82,7 @@ M-VAVE's official updates put the original bootloader back: install m-bootloader
 ## Quick start
 
 1. Install the firmware, as above.
-2. Connect the FM-1 and the SEQTRAK with one USB-C cable.
+2. Connect the FM-1 and the SEQTRAK with one USB-C cable (one that carries data, not only charge).
 3. SELECT chooses the track, ALGORITHM turns the pages, the four knobs on the right set what is on screen.
 4. Press HOME a second time: mutes.
 
