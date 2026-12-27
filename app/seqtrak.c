@@ -457,6 +457,7 @@ static void value_text(uint32_t p, uint32_t t, char *b, int full)
     case V_SIGN64: sign_text(v - 64, b); return;
     case V_SIGN: sign_text(v, b); return;
     case V_PCT: int_text(v, b); text_cat(b, "%"); return;
+    case V_ALERT: b[0] = 0; if (v) int_text(v, b); text_cat(b, v ? "%" : "Off"); return;
     case V_PLUS1: int_text(v + 1, b); return;
     case V_PMODE: int_text(v ? 6 : 3, b); return;
     case V_NOTE:                         /* 0 is C-2, as Yamaha counts */

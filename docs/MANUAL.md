@@ -1,10 +1,12 @@
 # SEQTRAK Sidecar: the manual
 
-For version 0.11.2. [Back to the introduction](../README.md) · [Building and installing](BUILDING.md)
+For version 0.12.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
 
 - [Connecting](#connecting)
 - [If the two get out of step](#if-the-two-get-out-of-step)
 - [Controls](#controls)
+- [The two batteries](#the-two-batteries)
+- [Getting the most out of the batteries](#getting-the-most-out-of-the-batteries)
 - [Light or dark](#light-or-dark)
 - [Sound families](#sound-families)
 - [How hard the keys play](#how-hard-the-keys-play)
@@ -43,6 +45,8 @@ effect. **Switch both the SEQTRAK and the FM-1 off, then on again.**
 
 ## Controls
 
+Every page, and what the four knobs set on it: **[Every menu](MENUS.md)**.
+
 | Control | What it does |
 | --- | --- |
 | SELECT | active track, 1 to 11 |
@@ -61,7 +65,7 @@ effect. **Switch both the SEQTRAK and the FM-1 off, then on again.**
 
 **HOME** has two pages. Press HOME again, or turn ALGORITHM, to go from one to the other:
 
-![Keyboard, and Mix & mute](images/home.png)
+![Keyboard, and Mix & mute](images/menus/home.png)
 
 - **Keyboard**: the keys play the active track, and the knobs set cutoff, track effect, delay and reverb. The effect's name
   is on the right of the page's title.
@@ -83,7 +87,7 @@ clipping or a loud sample do not show, so do not set levels by it. There is no m
 passes the current volume: the screen says where to turn it. The project's own volume is separate, KNOB3 on the Project
 page of GLO, and each track's volume is on HOME and SEL. The metronome click is on the Key and scale page of SEQ.
 
-![SEL: pan, volume and name of each track](images/mixer.png)
+![SEL: pan, volume and name of each track, and the equalizer](images/menus/sel.png)
 
 **SEL** shows the mix, one column per track: the pan on top, the volume under it, then the track's name. Orange is the active track,
 grey a muted one.
@@ -97,15 +101,51 @@ track. It is separate from OCT− / OCT+.
 `--` instead of a value means the SEQTRAK has not given it. The first click then starts from a middle value, and the
 sound can jump. That is always the case for the effect sliders, solo, the arpeggio gate and the SAMPLER's EQ.
 
+## The two batteries
+
+They are at the top right of every page: the FM-1's in three bars, then the SEQTRAK's in percent. GLO, Batteries page (the sixth) says more:
+
+![The Batteries page: all is well, and both low](images/batteries.png)
+
+- **SEQTRAK**: the percentage it gives, asked for every 20 seconds, and the time it should still last. That is an estimate, from how
+  fast the percentage falls: it takes a loss of 3 % before it shows, and changes with how you play. The SEQTRAK does not say
+  that it is charging: the FM-1 deduces it once the percentage has risen by 2.
+- **FM-1**: three bars, not a percentage, because it only measures a voltage. While USB powers the FM-1, they read a little high.
+  Whether it is charging is not shown: the FM-1's own LED tells.
+- **KNOB1, Alert at**: from this percentage down (20 by default), the SEQTRAK's icon turns orange and a message shows once, on
+  any page. The FM-1 does the same at one bar. Off: no message at all.
+
+With Readback off, or USB set to Host and a device that is not a SEQTRAK, there is no percentage: `--`.
+
+**The top bar.** Left of the batteries, behind a thin line, is what helps on that page: the track's MIDI channel (CH 8), the group of
+pages on EDIT, the family's number, 3 or 6 patterns. GLO and SAVE are not about one track: nothing there.
+
+## Getting the most out of the batteries
+
+**The SEQTRAK powers the FM-1 through the cable**, up to 500 mA, so its battery runs down faster than when it plays alone. Neither the
+SEQTRAK app nor any known MIDI message turns this off, and Sidecar cannot refuse it. Two ways to live with it:
+
+1. **Charge the FM-1 fully before you play.** An FM-1 that is not full probably also refills its own battery from the SEQTRAK's. A full one
+   should take less, though never nothing. This keeps the single cable: the best choice on the move.
+2. **For a long session, use a USB-C hub and a charger or a power bank.** This is what Yamaha recommends to charge the SEQTRAK while
+   a MIDI device is connected. Plug the SEQTRAK, the FM-1 and the charger into the hub, the charger into its power input (often marked PD).
+   Yamaha asks for a USB Power Delivery charger, 4.8 to 5.2 V, 1.5 A or more. Not every hub works with every device: try yours before a gig.
+
+Good to know:
+
+- To see what it costs on your own set, note the SEQTRAK's percentage on the Batteries page, play for half an hour, and look again.
+- On the SEQTRAK, hold ALL and PLAY: its eight lights show the charge, cyan while it charges, white otherwise.
+- When the SEQTRAK is low (two lights or fewer), it stops powering the FM-1, which goes on with its own battery. One more reason to start
+  with a full FM-1.
+
 ## Light or dark
 
-![The Display page, and HOME in the dark theme](images/themes.png)
+![The Display page in both themes](images/themes.png)
 
-GLO, Display and keys page (the fourth), KNOB1: Light or Dark. The choice applies to every page at once and is kept when the FM-1 is
+GLO, Display page (the fourth), KNOB1: Light or Dark. The choice applies to every page at once and is kept when the FM-1 is
 switched off. In both, orange marks what is active or being set; everything else is grey.
 
-![Every page, light](images/screens.png)
-![Every page, dark](images/screens-dark.png)
+KNOB2, Glow: how brightly the unlit buttons and keys glow, from 0 (off) to 2.
 
 ## Sound families
 
@@ -121,33 +161,38 @@ own sounds, stored after it, are not in it.
 
 ## How hard the keys play
 
-GLO, Display and keys page, KNOB2:
+![The Key velocity page: Fixed, and Touch](images/velocity.png)
 
-- **Fixed** (the default): every note at the same velocity, the one KNOB3 sets (100).
-- **Touch**: the velocity follows the press, from 45 to 127. KNOB3 does nothing then.
+GLO, Key velocity page (the fifth), KNOB1:
 
-The FM-1 has no velocity sensors. Touch guesses the force from the contact under the key, and the seven keys at the right
+- **Fixed** (the default): every note at the same velocity, the one KNOB2 sets (100).
+- **Touch**: the velocity follows the press, from 45 to 127. KNOB2 does nothing then.
+
+The orange line is the last note you played: play while the page is open to try your touch.
+
+The FM-1 has no velocity sensors. Touch guesses the force from the contact under the key: a firm press flattens it, and more
+contact means a louder note. The seven keys at the right
 (C#5 to G5) are read in another, coarser way, so do not expect a fine control. Each of the other twenty keys learns your light
 and firm presses over its first 16 or so. That is saved with the settings, and at most every five minutes otherwise, never
 while the SEQTRAK plays.
 
 ## Editing the seven samples
 
-![EDIT on the SAMPLER track](images/sampler.png)
+![EDIT on the SAMPLER track](images/menus/sampler.png)
 
 With SAMPLER active, open EDIT: white keys 1 to 7 choose the sample to edit. The chosen one is lit, the six others glow
-(Glow, on GLO's Connection page, must not be 0). The key also plays the sample. The other keys do nothing on these pages.
+(Glow, on GLO's Display page, must not be 0). The key also plays the sample. The other keys do nothing on these pages.
 
 The three pages are about that sample alone: start, end and loop; pitch, level, attack and decay; pitch envelope. PRESETS and
 the sound families load a sound into it. Cutoff, resonance, reverb and delay belong to the whole track: HOME, ENV and SEL.
 
 ## Editing a drum or synth sound
 
-![EDIT on a synth track](images/edit.png)
+![EDIT on a synth track, the envelopes](images/menus/synth-02.png)
 
 EDIT reaches every setting that Yamaha's Data List gives for these sounds: 204 of them, on top of those already on ENV, SEL and
 FX. That makes 58 pages for SYNTH 1 and 2, and 55 for the seven drums, in ten groups. **EDIT again** jumps to the next group,
-**ALGORITHM** goes page by page. The group is named at the top right, with the page's place in it below (2/9).
+**ALGORITHM** goes page by page. The group is named in the top bar, with the page's place in it below (2/9).
 
 | Group | What is there |
 | --- | --- |
@@ -180,7 +225,7 @@ The pages and their order are in `tools/gen_deep.py`, which writes `app/deep.h`.
 
 ## Editing the DX sound
 
-![EDIT on the DX track](images/dx.png)
+![EDIT on the DX track](images/menus/dx.png)
 
 With DX active, EDIT has nine pages:
 
@@ -210,7 +255,7 @@ Not there: keyboard scaling, the on/off switches, the amplitude modulation depth
 
 ## Copying patterns
 
-![Pattern copy](images/copy.png)
+![Pattern copy](images/menus/copy.png)
 
 Tap REC. The screen shows the 11 tracks across and their 6 patterns down, and says what to press at each step.
 
@@ -239,7 +284,7 @@ The copy and paste messages are not in Yamaha's documentation. They come from
 ![Power-on, light](images/boot.gif) ![Power-on, dark](images/boot-dark.gif)
 
 SEQTRAK is written first, the FM-1 docks under it and SIDECAR lights up on it, then the activity bars of HOME start, with
-the active track in orange. It follows the theme chosen on the Display and keys page; the black screen just before it does not, as
+the active track in orange. It follows the theme chosen on the Display page; the black screen just before it does not, as
 the settings are not read yet.
 
 The animation lasts about three seconds. The controls already work meanwhile, and touching anything ends it.
@@ -263,4 +308,5 @@ Not everything here has been checked on real hardware. If one of these happens, 
 | A paste does nothing, or lands elsewhere | `AD_COPY` and `AD_PASTE`, `app/copy.c` |
 | No activity bar moves while the SEQTRAK plays | `act_note` calls in `midi_msg`, `app/seqtrak.c`, and `00 00 0E` in `link_hello` |
 | A synth bar stays up, or falls too early | the half-lives in `act_run`, `app/activity.c` |
+| The FM-1's bars look wrong | the thresholds in `bat_bars`, `app/battery.c` |
 | PLAY does not start the SEQTRAK | the Sync setting, GLO, System page |

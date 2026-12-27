@@ -1,0 +1,40 @@
+# the two batteries. SIDECAR_FAKE_BATT=24,60: the SEQTRAK starts at 24 % and loses 1 % a minute; the FM-1 has two bars
+wait 5500
+expect batt 24
+expect bars 2
+expect battleft -1
+tap GLO
+wait 60
+turn ALGO -1 200
+wait 60
+expect sub 5
+expect k1 20
+shot 1-measuring.png
+# four minutes later: 20 %, the alert, once; then the time left
+wait 237000
+expect batt 20
+expect message 1
+shot 2-alert.png
+wait 4000
+expect message 0
+expect battdir -1
+expect battleft 20
+shot 3-left.png
+wait 60000
+expect batt 19
+expect message 0
+# the level of the alert is kept over a restart
+turn K1 -5 300
+wait 60
+expect k1 15
+wait 4500
+reboot
+wait 5500
+tap GLO
+turn ALGO -1 200
+wait 60
+expect k1 15
+turn K1 -15 300
+wait 60
+expect k1 0
+shot 4-off.png

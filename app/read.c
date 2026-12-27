@@ -5,8 +5,8 @@
  * a change that got lost, another project: the screen follows.
  *
  * What can be asked: 0 the sound's name; 1 to NP - 1 the settings of map.h, for any track; then, for the active track only,
- * the settings of deep.h, whether each layer is on, the letters of a sample's name; the project's number; the MIDI switches. */
-enum { R_NAME = 0, R_ON = NALL, R_CHAR = NALL + 8, R_PROJ = R_CHAR + SNAME, R_GATE, NR };
+ * the settings of deep.h, whether each layer is on, the letters of a sample's name; the project's number; the MIDI switches; its battery. */
+enum { R_NAME = 0, R_ON = NALL, R_CHAR = NALL + 8, R_PROJ = R_CHAR + SNAME, R_GATE, R_BATT, NR };
 #define RD_SLOTS 3u
 #define RD_TRIES 8u
 #define RD_WAIT 150u                     /* ms without an answer: ask again */
@@ -47,9 +47,9 @@ static uint32_t rd_addr(uint32_t p, uint32_t t)
         return ON_BASE | (p - R_ON) << 12 | t << 8;
     if (p >= R_CHAR && p < R_CHAR + SNAME)             /* 50 eA 00, a byte an address, in groups of 8, the first without a letter */
         return 0x500A00u + ((set.pad - 1u) << 12) + (p - R_CHAR) / 7u * 8u + 1u + (p - R_CHAR) % 7u;
-    return p == R_PROJ ? AD_PROJ : p == R_GATE ? AD_GATE : prm_addr(p, t, PRM[p].rb);
+    return p == R_PROJ ? AD_PROJ : p == R_GATE ? AD_GATE : p == R_BATT ? AD_BATT : prm_addr(p, t, PRM[p].rb);
 }
-static uint32_t rd_trk(uint32_t p, uint32_t t) { return p == R_PROJ || p == R_GATE ? 0u : p >= NP ? ui.trk : p ? slot(p, t) : t; }
+static uint32_t rd_trk(uint32_t p, uint32_t t) { return p >= R_PROJ && p < NR ? 0u : p >= NP ? ui.trk : p ? slot(p, t) : t; }
 static int rd_flying(uint32_t p, uint32_t t)           /* asked, no answer yet: its slot, or -1 */
 {
     uint32_t i;
@@ -334,6 +334,7 @@ static void rd_reset(void)               /* plugged or unplugged */
     rd.again = rd.again_t = 0;
     rd.gate_n = 0;
     rd.proj = -1;
+    bat_forget();
 }
 static void state_forget(void)           /* another project: nothing known holds */
 {
@@ -364,6 +365,10 @@ static int read_sysex(uint32_t a, const uint8_t *d, uint32_t n)
             (void)sx_write(AD_GATE, &all, 1);
             rd_want(R_GATE, 0, RD_TRIES);
         }
+        return 1;
+    }
+    if (a == AD_BATT) {
+        bat_seq(d[0], plat_ms());
         return 1;
     }
     if (a != AD_PROJ)
@@ -426,6 +431,10 @@ static void link_run(uint32_t now)
         rd.started = 1;                  /* it answers: read everything */
         ask_all();
         redraw();
+    }
+    if (rd.started && !rd_blind() && (int32_t)(now - bat.next) >= 0) {
+        bat.next = now + BAT_POLL;
+        rd_want(R_BATT, 0, RD_TRIES);
     }
     read_run(now);
 }

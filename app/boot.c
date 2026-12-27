@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The boot animation, about three seconds, in the theme chosen on GLO's Display and keys page: SEQTRAK, then the FM-1 docks under it and
+/* The boot animation, about three seconds, in the theme chosen on GLO's Display page: SEQTRAK, then the FM-1 docks under it and
  * SIDECAR lights up on it, then HOME's activity bars start, with the author and the version. The FM-1 already works
  * meanwhile, and touching anything ends it. */
 #include "logo.h"

@@ -1,0 +1,12 @@
+# no SEQTRAK answers, the FM-1 is low on its own battery: one message, no percentage
+wait 5500
+expect batt -1
+expect bars 0
+expect message 1
+wait 4000
+expect message 0
+tap GLO
+wait 60
+turn ALGO -1 200
+wait 60
+shot 1-low.png

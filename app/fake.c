@@ -10,6 +10,15 @@ static struct {
     struct { uint32_t a; int32_t v; } st[FK_N];        /* what was written */
     struct { uint32_t due; uint8_t n, d[40]; } q[64];
 } fk;
+/* its battery: SIDECAR_FAKE_BATT=START,SECONDS: from START %, one less every SECONDS (one more if SECONDS is negative) */
+static int fk_batt(void)
+{
+    const char *e = getenv("SIDECAR_FAKE_BATT");
+    int v = e ? atoi(e) : 78, s = e && strchr(e, ',') ? atoi(strchr(e, ',') + 1) : 0;
+    if (s)
+        v -= (int)(plat_ms() / 1000u) / s;
+    return v < 0 ? 0 : v > 100 ? 100 : v;
+}
 static int fk_lost(void)
 {
     fk.rnd = fk.rnd * 1103515245u + 12345u;
@@ -26,6 +35,12 @@ static int fk_on(void)
     }
     return fk.on;
 }
+static int fk_demo(void) { return getenv("SIDECAR_FAKE_DEMO") != 0; }
+static int fk_keep(uint32_t p)           /* demo: these make no sense at random */
+{
+    return (p >= X_NLO && p <= X_VHI) || (p >= X_LB1 && p <= X_LB4) || (p >= X_FB1 && p <= X_FB4) || p == X_LHLD || p == X_WNUM ||
+           p == P_SPIT || p == P_SWING || p == P_ASWING;
+}
 static int32_t fk_value(uint32_t p, uint32_t t, uint32_t a)   /* what the SEQTRAK has at address a */
 {
     uint32_t i, h = a * 2654435761u + fk.salt[t] * 977u + fk.proj * 7919u;
@@ -33,6 +48,33 @@ static int32_t fk_value(uint32_t p, uint32_t t, uint32_t a)   /* what the SEQTRA
         if (fk.st[i].a == a)
             return fk.st[i].v;
     h ^= h >> 15;
+    if (fk_demo()) {                     /* the documentation's pictures (tools/gen_docs.py): a plausible project */
+        static const uint8_t VOL[NT] = {118, 100, 88, 78, 70, 90, 66, 110, 86, 98, 104}, PAN[NT] = {64, 64, 50, 78, 80, 34, 100, 64, 46, 78, 64};
+        int32_t lo = PRM[p].min, w = PRM[p].max - lo;
+        switch (p) {
+        case P_VOL: return VOL[t];
+        case P_PAN: return PAN[t];
+        case P_MUTE: return t == 2u || t == 5u;
+        case P_PATT: return (int32_t)(t % 3u);
+        case P_LEN: return t == 7u ? 32 : 16;
+        case P_FXT: return t == 7u ? 41 : t == 9u ? 20 : 26;
+        case P_MXT: return 25;
+        case P_RVT: return 2;
+        case P_DLT: return 3;
+        case P_ARP: return t == 7u ? 2 : 0;
+        case P_TEMPO: return 120;
+        case P_PVOL: return 110;
+        case P_ALGO: return 7;
+        case P_PMODE: case X_ON: return 1;
+        case P_START: return 0;
+        case P_CUT: return 84;
+        case P_RES: return 70;
+        case P_EQL: return 74;
+        case P_EQH: return 57;
+        default: break;
+        }
+        return w >= 90 && !fk_keep(p) ? lo + w / 5 + (int32_t)(h % (uint32_t)(w * 3 / 5)) : PRM[p].def;
+    }
     return PRM[p].min + (int32_t)(h % (uint32_t)(PRM[p].max - PRM[p].min + 1));
 }
 static void fk_store(uint32_t a, int32_t v)
@@ -99,6 +141,11 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
         fk_reply(a, d, 1);
         return;
     }
+    if (a == AD_BATT) {
+        d[0] = (uint8_t)fk_batt();
+        fk_reply(a, d, 1);
+        return;
+    }
     if (a == 0x00000Fu) {
         d[0] = 0x70;
         fk_reply(a, d, 1);
@@ -106,6 +153,15 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
     }
     if ((a & 0xFFF0FFu) == SX_AD(0x01, 0x10, 0x35)) {  /* a sound's name */
         i = a >> 8 & 15u;
+        if (fk_demo()) {                 /* invented names, a zero before every seven letters */
+            static const char *const NM[NT] = {"Deep Kick", "Dry Snare", "Soft Clap", "Tight Hat", "Open Hat", "Shaker", "Conga",
+                                               "Warm Pad", "Round Bass", "Glass Bell", "Vocals"};
+            uint32_t k;
+            for (k = 0; NM[i][k]; k++)
+                d[k / 7u * 8u + 1u + k % 7u] = (uint8_t)NM[i][k];
+            fk_reply(a, d, 24);
+            return;
+        }
         snprintf((char *)d, sizeof d, "%cSnd%03u", 0, (unsigned)(fk.salt[i] % 1000u));
         fk_reply(a, d, 8);
         return;

@@ -13,23 +13,28 @@ key b10 up
 wait 60
 expect_out USB 97 4E 64
 tap GLO
-turn ALGO 3 200
+turn ALGO 4 200
 wait 60
-expect k2 0
-expect k3 100
+expect sub 4
+expect k1 0
+expect k2 100
 shot 1-fixed.png
-turn K3 -4 300
+turn K2 -4 300
 wait 60
-expect k3 96
+expect k2 96
 out
 key b1 down 127
 wait 60
 key b1 up
 wait 60
 expect_out USB 97 38 60
-turn K2 1 300
+turn K1 1 300
 wait 60
 shot 2-touch.png
+# with Touch the level does nothing, and its knob neither
+turn K2 5 300
+wait 60
+expect k2 96
 out
 # Touch: soft, then hard, on the measured keys and on the seven at the right
 key b1 down 1
@@ -52,7 +57,7 @@ expect_out USB 87 4E 00
 out
 key b1 down 90
 wait 60
-turn K2 -1 300
+turn K1 -1 300
 wait 60
 key b1 up
 wait 100
@@ -63,12 +68,12 @@ key b1 up
 wait 60
 expect_out USB 97 38 60
 # kept over a restart
-turn K2 1 300
+turn K1 1 300
 wait 4500
 reboot
 wait 5500
 tap GLO
-turn ALGO 3 200
+turn ALGO 4 200
 wait 60
-expect k2 1
-expect k3 96
+expect k1 1
+expect k2 96

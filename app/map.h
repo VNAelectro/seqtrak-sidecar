@@ -29,7 +29,7 @@ enum { K_NONE, K_CC, K_SX, K_LOC };
 enum { F_GLOB = 1, F_PART = 2, F_PAD = 4, F_SIZE2 = 8, F_POINT = 16, F_DX = 32, F_OP = 64,
        F_ELM = 128 };                    /* one layer of a drum or synth sound: deep.c */
 enum { V_NUM, V_SIGN64, V_SIGN, V_PAN, V_PCT, V_ONOFF, V_MODE, V_QUANT, V_KEY, V_WAVE, V_DEST, V_SPEED, V_ARP, V_FXT, V_FXM,
-       V_FXR, V_FXD, V_SYNC, V_PLUS1, V_MEM, V_SCOPE,  V_USB, V_BPM, V_PMODE, V_THEME, V_VEL, V_DXW, V_FBT, V_FQM,
+       V_FXR, V_FXD, V_SYNC, V_PLUS1, V_MEM, V_SCOPE,  V_USB, V_BPM, V_PMODE, V_THEME, V_VEL, V_ALERT, V_DXW, V_FBT, V_FQM,
        V_NOTE, V_TENTH, V_TENTHS, V_KF, V_FREQ2, V_FREQ3, V_LDST, V_BOX };        /* then the lists of deep.h, from V_LISTS */
 typedef struct {
     const char *lab;
@@ -51,7 +51,7 @@ enum {
     P_PATT, P_LEN, P_SWING, P_QUANT, P_KEY, P_SCALE,
     P_PROJ, P_TEMPO, P_PVOL, P_PMODE, P_CLICK, P_SYNC, P_CLKOUT, P_CLKVOL, P_PADVEL,
     P_LWAVE, P_LDEST, P_LSPEED, P_LDEPTH, P_MEM, P_SCOPE, P_MORPH, P_RECALL,
-    P_USB, P_READ, P_FXBASE, P_GLOW, P_THEME, P_VEL, P_VFIX,
+    P_USB, P_READ, P_FXBASE, P_GLOW, P_THEME, P_VEL, P_VFIX, P_ALERT,
     NP
 };
 #include "deep.h"                       /* the settings numbered after NP */
@@ -185,12 +185,13 @@ static const param_t PRM[NALL] = {
     [P_THEME] = LOC("Theme", F_GLOB, 0, 1, 0, V_THEME),
     [P_VEL] = LOC("Velocity", F_GLOB, 0, 1, 0, V_VEL),
     [P_VFIX] = LOC("Level", F_GLOB, 1, 127, 100, V_NUM),
+    [P_ALERT] = LOC("Alert at", F_GLOB, 0, 50, 20, V_ALERT),
     DEEP_PARAMS
 };
 
 /* ---- the pages: title, drawing, KNOB1 to KNOB4 */
 enum { G_TRACKS, G_MIX, G_EQ, G_ENV, G_DRUM, G_LFO, G_VOICE, G_FM, G_SMP, G_PEG, G_BARS, G_FXT, G_FXM, G_FXR, G_FXD, G_ARP, G_NOARP,
-       G_PAT, G_KEY, G_BPM, G_SNAP, G_THEME, G_DLFO, G_OP, G_PENV, G_OPEG, G_COPY,
+       G_PAT, G_KEY, G_BPM, G_SNAP, G_THEME, G_VEL, G_BATT, G_DLFO, G_OP, G_PENV, G_OPEG, G_COPY,
        G_XADSR, G_XAR, G_XFADSR, G_XFILT, G_XLFO, G_XUSER, G_XLAYER, G_XZONE, G_XAEG, G_XASCL, G_XPEG, G_XLFILT, G_XFEG, G_XFSCL, G_XLLFO };
 typedef struct { const char *title; uint8_t g; uint16_t k[5]; } page_t;
 #define SEC_OF(p) ((p)->k[4])            /* its group (deep.h), 0: none */
@@ -229,8 +230,10 @@ static const page_t PG_SEQD[] = {{"Pattern", G_PAT, {P_PATT, P_LEN, P_SWING, P_Q
                                  {"Key and scale", G_KEY, {P_KEY, P_SCALE, P_NONE, P_CLICK}}};
 static const page_t PG_GLO[] = {{"Project", G_BPM, {P_PROJ, P_TEMPO, P_PVOL, P_PMODE}},
                                 {"System", G_BARS, {P_SYNC, P_CLKOUT, P_CLKVOL, P_PADVEL}},
-                                {"Connection", G_BARS, {P_USB, P_READ, P_FXBASE, P_GLOW}},
-                                {"Display and keys", G_THEME, {P_THEME, P_VEL, P_VFIX, P_NONE}}};
+                                {"Connection", G_BARS, {P_USB, P_READ, P_FXBASE, P_NONE}},
+                                {"Display", G_THEME, {P_THEME, P_GLOW, P_NONE, P_NONE}},
+                                {"Key velocity", G_VEL, {P_VEL, P_VFIX, P_NONE, P_NONE}},
+                                {"Batteries", G_BATT, {P_ALERT, P_NONE, P_NONE, P_NONE}}};
 static const page_t PG_SAVE[] = {{"Snapshots", G_SNAP, {P_MEM, P_SCOPE, P_MORPH, P_RECALL}}};
 
 static const page_t PG_COPY[] = {{"Pattern copy", G_COPY, {P_PMODE, P_NONE, P_NONE, P_NONE}}};   /* REC: copy.c */

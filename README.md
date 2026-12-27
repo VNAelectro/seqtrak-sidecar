@@ -8,7 +8,7 @@ A firmware that turns the M-VAVE FM-1 into a hands-on controller for the Yamaha 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.gif"><img src="docs/images/home.gif" width="240" alt="HOME while a pattern plays: one activity bar per track"></picture>
 </p>
 
-<p align="center"><b><a href="#download-and-install">Download and install</a></b> · <a href="docs/MANUAL.md">Manual</a> · <a href="docs/BUILDING.md">Build it yourself</a></p>
+<p align="center"><b><a href="#download-and-install">Download and install</a></b> · <a href="docs/MENUS.md">Every menu</a> · <a href="docs/MANUAL.md">Manual</a> · <a href="docs/BUILDING.md">Build it yourself</a></p>
 
 ## Why
 
@@ -29,7 +29,27 @@ custom firmware. What if it stopped being a synth, and became **the SEQTRAK's si
 </p>
 
 The SEQTRAK's USB-C port can act as a **USB host**. So one ordinary USB-C cable between the two is all it takes: **no computer, no
-hub, no MIDI interface, no power supply**. Both have a built-in battery: play on stage, on a train, on the sofa.
+hub, no MIDI interface, no power supply**. Both have a built-in battery: play on stage, on a train, on the sofa. And the FM-1's
+screen always shows how much is left in both.
+
+> [!NOTE]
+> The SEQTRAK also powers the FM-1 through this cable, so its battery runs down faster. **Start with a fully charged FM-1**, or use a USB-C
+> hub with a charger for long sessions: [how to get the most out of the batteries](docs/MANUAL.md#getting-the-most-out-of-the-batteries).
+
+## Two looks, like the SEQTRAK
+
+The SEQTRAK comes in grey and orange, or in black. So does Sidecar: pick the theme that matches yours, on the Display page of GLO.
+
+<table align="center">
+<tr>
+<td align="center"><img src="docs/images/theme-light.png" width="240" alt="Mix and mute page in the light theme: grey, with orange accents"></td>
+<td align="center"><img src="docs/images/theme-dark.png" width="240" alt="The same page in the dark theme: black, with orange accents"></td>
+</tr>
+<tr>
+<td align="center"><b>Light</b><br>for the grey and orange one</td>
+<td align="center"><b>Dark</b><br>for the black one</td>
+</tr>
+</table>
 
 ## What it does
 
@@ -55,9 +75,9 @@ samples: drawn, not guessed.</td>
 </tr>
 </table>
 
-Also: sounds browsed by family, snapshots, an LFO, a light and a dark theme.
+Also: sounds browsed by family, snapshots, an LFO, velocity on the FM-1's keys, and the time your SEQTRAK's battery should still last.
 
-**[Read the manual](docs/MANUAL.md)** · [See every page](docs/images/screens.png)
+**[See every menu](docs/MENUS.md)** · [Read the manual](docs/MANUAL.md)
 
 ## Download and install
 

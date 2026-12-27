@@ -1,0 +1,14 @@
+# SIDECAR_FAKE_BATT=60,-60: the SEQTRAK is on its charger; the FM-1 is low: its message only
+wait 5500
+expect batt 60
+expect battdir 0
+expect bars 1
+expect message 1
+tap GLO
+wait 60
+turn ALGO -1 200
+wait 180000
+expect battdir 1
+expect battleft -1
+expect message 0
+shot 1-charging.png

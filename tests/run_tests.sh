@@ -15,4 +15,12 @@ for l in 0 10 25; do
     mkdir -p app/build/tests/lossy$l
     if SIDECAR_FAKE=$l SIDECAR_FAKE_SCRIPT=panel FM1B_FLASH= $H tests/lossy.txt app/build/tests/lossy$l > app/build/tests/lossy$l.log 2>&1; then echo "ok    lossy $l %"; else echo "FAIL  lossy $l %"; grep -i fail app/build/tests/lossy$l.log | head -20; F=1; fi
 done
+# the batteries: the SEQTRAK's percentage and speed, the FM-1's reading (app/battery.c)
+bat() {
+    mkdir -p app/build/tests/$1
+    if env SIDECAR_FAKE_BATT=$2 SIDECAR_FM_BATT=$3 $4 FM1B_FLASH= $H tests/$1.txt app/build/tests/$1 > app/build/tests/$1.log 2>&1; then echo "ok    $1"; else echo "FAIL  $1"; grep -i fail app/build/tests/$1.log | head -20; F=1; fi
+}
+bat battery 24,60 580 SIDECAR_FAKE=10
+bat battery_charge 60,-60 540 SIDECAR_FAKE=0
+bat battery_low 0 520 SIDECAR_NONE=1
 exit $F

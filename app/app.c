@@ -27,6 +27,8 @@ typedef struct {
     uint8_t vel_touch, vel_fix, cal_ok;  /* the keys: 0 fixed velocity, 1 from the touch; the fixed one; keys.c */
     uint8_t cal_n[NKEYS];
     uint16_t cal_firm[NKEYS], cal_light[NKEYS];
+    /* since 0.12 */
+    uint32_t alert;                      /* the SEQTRAK's battery: a message at this percentage, 0: never */
 } settings_t;
 static settings_t set;
 
@@ -39,6 +41,7 @@ static struct {
     uint32_t enc_t[NE];
     uint32_t save_t;                     /* settings to be saved at this time */
     uint8_t playing, redraw;
+    uint8_t last_vel;                    /* the last note played here, 0: none yet */
     uint8_t used;                        /* a key, a button or a knob was used (ends the boot animation) */
     char msg[2][24];
     uint32_t msg_until;
@@ -144,10 +147,12 @@ static const page_t *page_now(uint32_t *n)
 }
 
 static void title_cat(char *d, const char *s);
+static int bt_on(void);
 #include "activity.c"
 #include "seqtrak.c"
 #include "sample.c"
 #include "deep.c"
+#include "battery.c"
 #include "read.c"
 #ifdef PLAT_HOST
 #include "fake.c"
@@ -172,6 +177,10 @@ static void settings_load(void)
         for (i = (uint32_t)old; i < sizeof set; i++)
             ((uint8_t *)&set)[i] = 0;
         set.vel_fix = 100;
+        got = (int)offsetof(settings_t, alert);
+    }
+    if (got == (int)offsetof(settings_t, alert)) {     /* before 0.12: the same */
+        set.alert = 20;
         got = (int)sizeof set;
     }
     if (got != (int)sizeof set || set.magic != SET_MAGIC) {
@@ -184,6 +193,7 @@ static void settings_load(void)
         set.glow = 1;
         set.pad = 1;
         set.vel_fix = 100;
+        set.alert = 20;
         for (t = 0; t < NT; t++) {
             set.snd[t] = TRK[t].snd;
             set.lfo[t][2] = 3;
@@ -200,6 +210,7 @@ static void settings_load(void)
     set.theme &= 1u;
     set.vel_touch &= 1u;
     set.vel_fix = (uint8_t)clamp(set.vel_fix, 1, 127);
+    set.alert = set.alert > 50u ? 20u : set.alert;
     set.readback &= 1u;
     set.fx_base &= 1u;
     set.glow = (uint8_t)clamp(set.glow, 0, 2);
@@ -365,7 +376,7 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
 {
     uint32_t n, p = page_now(&n)->k[i], t = ui.trk;
     int32_t v, span;
-    if (p == P_NONE)
+    if (p == P_NONE || (p == P_VFIX && set.vel_touch))                 /* the fixed level means nothing with Touch */
         return;
     if (p == P_PMODE) {
         pmode_turn(e);
@@ -443,6 +454,10 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
         set.vel_fix = (uint8_t)v;
         settings_save_soon();
         break;
+    case P_ALERT:
+        set.alert = (uint32_t)v;
+        settings_save_soon();
+        break;
     case X_ON:
         xon[xl] = v ? 2 : 1;
         break;
@@ -478,10 +493,10 @@ static void mute_toggle(uint32_t t)
 
 static void key_down(uint32_t k, uint32_t vel)
 {
-    ui.used = 1;
     static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
     uint32_t i;
     int32_t note;
+    ui.used = 1;
     if (oc.t && !oc.both) {              /* OCT held: white 1 to 15, a sound family */
         for (i = 0; i < NFAM; i++)
             if (WK[i] == k)
@@ -532,6 +547,9 @@ static void key_down(uint32_t k, uint32_t vel)
     note = clamp(53 + (int32_t)k + 12 * set.kbd_oct, 0, 127);
     ui.knote[k] = (uint8_t)note;
     ui.kch[k] = (uint8_t)ui.trk;
+    ui.last_vel = (uint8_t)(vel ? vel : 1u);
+    if (ui.page == B_GLO)                /* the Key velocity page shows it */
+        redraw();
     midi_out(0x90u | ui.trk, (uint32_t)note, vel ? vel : 1u);
     act_note(ui.trk, (uint32_t)note, vel ? vel : 1u);
 }
@@ -686,6 +704,7 @@ static void title_cat(char *d, const char *s)          /* a page's title; #: the
 
 #include "screen.c"
 #include "boot.c"
+static int bt_on(void) { return bt.on; }
 
 /* ------------------------------------------------------- fm1-base hooks --- */
 void app_init(void)
@@ -706,6 +725,7 @@ void app_init(void)
     val[0][P_THEME] = set.theme;
     val[0][P_VEL] = set.vel_touch;
     val[0][P_VFIX] = set.vel_fix;
+    val[0][P_ALERT] = (int16_t)set.alert;
     for (p = 0; p < NKEYS; p++)
         ui.knote[p] = 0xFF;
     ui.trk = set.track;
@@ -757,6 +777,7 @@ void app_frame(void)
     master_run(plat_ms());
     lights();
     now = plat_ms();
+    bat_run(now);
     tick = act_run(now);
     if (ann_on() && ann_where()) {
         uint32_t n;
@@ -839,6 +860,26 @@ int app_expect(const char *what, int *got)
         *got = xl + 1;
     else if (!strcmp(what, "sec"))       /* its group of pages, from 1 */
         *got = SEC_OF(page_now(&n));
+    else if (!strcmp(what, "batt"))      /* the SEQTRAK's battery, -1: not read */
+        *got = bat.sq;
+    else if (!strcmp(what, "battdir"))   /* 1: it charges, -1: it runs down */
+        *got = bat.dir;
+    else if (!strcmp(what, "battleft"))  /* minutes left, -1: not known */
+        *got = bat_left(plat_ms());
+    else if (!strcmp(what, "bars"))      /* the FM-1's */
+        *got = bat.fm;
+    else if (!strcmp(what, "message"))
+        *got = ui.msg_until != 0;
+    else if (!strcmp(what, "tight")) {   /* the top bar: names and texts at their right that touch, seen since power-on or possible on EDIT */
+        uint32_t t, i;
+        *got = head_tight;
+        for (t = 0; t < NT; t++)
+            for (i = 1; i < sizeof SEC / sizeof SEC[0] && deep_trk(t); i++) {
+                char b[48] = "";
+                title_cat(b, SEC[i]);
+                *got += 171 - 15 - text_w(&FONT_XS, b) < 8 + text_w(&FONT_B, TRK[t].name) + 5;
+            }
+    }
     else if (!strcmp(what, "boot"))
         *got = bt.on;
     else if (!strcmp(what, "playing"))

@@ -66,6 +66,10 @@ turn ALGO 1 100
 shot 18-glo3.png
 turn ALGO 1 100
 shot 18a-glo4.png
+turn ALGO 1 100
+shot 18b-glo5.png
+turn ALGO 1 100
+shot 18c-glo6.png
 tap SAVE
 wait 60
 shot 19-save1.png
@@ -114,3 +118,5 @@ press OCT+
 wait 500
 shot 28-families.png
 release OCT+
+# no title touches the text at its right
+expect tight 0

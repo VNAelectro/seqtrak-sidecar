@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* The screens, 240 x 240: the track (colour band), the sound, the page and its dots, a drawing, the four knobs.
  * Three bands sent one after the other: 0..75, 76..175, 176..239. */
-/* Two themes, chosen on GLO's Display and keys page (THEMES). One accent, orange, for what is active or being set; the rest is greys. */
+/* Two themes, chosen on GLO's Display page (THEMES). One accent, orange, for what is active or being set; the rest is greys. */
 typedef struct {
     uint16_t bg, bg2, bar, tx, tx2, mark, rule, groove, kw, kb;
 } theme_t;
@@ -447,16 +447,23 @@ static void g_key(void)
     }
 }
 
-static void g_bpm(void)
+static void g_bpm(void)                  /* the project, a folder with its number, and its tempo */
 {
-    int32_t i;
+    int32_t x = GX + 2, y = GY + 1;
     char b[16];
+    cv_rect(x, y, 34, 3, MARK);
+    thick(x + 33, y, x + 42, y + 10, MARK);
+    thick(x + 32, y + 1, x + 41, y + 11, MARK);
+    cv_rect(x + 41, y + 10, 41, 3, MARK);
+    cv_rect(x + 79, y + 10, 3, 49, MARK);
+    cv_rect(x, y + 57, 82, 3, MARK);
+    cv_rect(x, y, 3, 60, MARK);
+    value_text(P_PROJ, 0, b, 1);
+    text_mid(x, y + 19, 82, &FONT_L, b, TX);
     value_text(P_TEMPO, 0, b, 1);
     text_cat(b, " BPM");
-    cv_text(GX, GY, &FONT_L, b, TX);
-    cv_text(GX, GY + 40, &FONT_XS, "Hold GLO: load the chosen project", TX2);
-    for (i = 0; i < 4; i++)
-        cv_rect(GX + i * 57, GY + 66, 50, 14, i ? GROOVE : ORANGE);
+    cv_text(GX + 102, y + 19, &FONT_L, b, TX);
+    cv_text(GX, GY + 74, &FONT_XS, "Hold GLO: load the chosen project", TX2);
 }
 
 static void g_snap(void)
@@ -779,23 +786,142 @@ static void g_theme(void)                /* the two themes, each in its own colo
     }
 }
 
+static void bolt(int32_t x, int32_t y, int32_t k, uint16_t c)          /* 9 x 12, k times larger */
+{
+    static const uint8_t B[12][2] = {{4, 3}, {3, 3}, {2, 3}, {1, 4}, {0, 4}, {0, 7}, {1, 9}, {5, 4}, {4, 4}, {4, 3}, {3, 3}, {3, 2}};
+    int32_t i;
+    for (i = 0; i < 12; i++)
+        cv_rect(x + B[i][0] * k, y + i * k, B[i][1] * k, k, c);
+}
+
+static void g_vel(void)                  /* three presses, light to firm: the contact under the key, and the note's level */
+{
+    static const uint8_t V[3] = {VEL_MIN, 85, 127}, W[3] = {8, 16, 26};
+    static const char *const T[2][4] = {{"Every note plays at", "the level KNOB2 sets,", "however hard you", "press the key."},
+                                        {"A firm press flattens", "the contact under the", "key: more contact,", "a louder note."}};
+    int32_t i, on = set.vel_touch, last = ui.last_vel;
+    char b[24], x[8];
+    for (i = 0; i < 3; i++) {
+        int32_t x0 = GX + i * 33, h = (on ? V[i] : set.vel_fix) * 56 / 127;
+        pill(x0 + 5, GY, 18, 58, GROOVE);
+        pill(x0 + 5, GY + 58 - h, 18, h, MARK);
+        pill(x0, GY + 65, 28, 6, RULE);                /* the key */
+        pill(x0 + 14 - W[i] / 2, GY + 71, W[i], 4, ORANGE);            /* its contact */
+        cv_rect(x0, GY + 75, 28, 1, TX2);
+    }
+    cv_text(GX, GY + 77, &FONT_XS, "light", TX2);
+    cv_text(GX + 94 - text_w(&FONT_XS, "firm"), GY + 77, &FONT_XS, "firm", TX2);
+    for (i = 0; i < 4; i++)
+        cv_text(GX + 106, GY - 2 + i * 16, &FONT_XS, T[on][i], TX);
+    b[0] = 0;
+    if (last) {
+        cv_rect(GX, GY + 57 - last * 56 / 127, 94, 2, ORANGE);
+        cv_rect(GX + 106, GY + 83, 8, 2, ORANGE);
+        text_cat(b, "Last note: ");
+        int_text(last, x);
+        text_cat(b, x);
+    } else {
+        text_cat(b, "Play a key");
+    }
+    cv_text(GX + 118, GY + 76, &FONT_XS, b, TX);
+}
+
+static void big_batt(int32_t y, int32_t bars, int32_t pct, int low, int chg)     /* 56 x 32: bars, or a percentage; -1: not that */
+{
+    uint16_t c = low ? ORANGE : MARK;
+    int32_t i;
+    cv_rect(GX + 52, y + 10, 4, 12, c);
+    pill(GX, y, 52, 32, c);
+    cv_rect(GX + 2, y + 2, 48, 28, BG);
+    for (i = 0; i < 3 && bars >= 0; i++)
+        cv_rect(GX + 4 + i * 15, y + 4, 14, 24, i < bars ? c : GROOVE);
+    if (pct >= 0) {
+        cv_rect(GX + 4, y + 4, 44, 24, GROOVE);
+        cv_rect(GX + 4, y + 4, 44 * pct / 100, 24, c);
+    }
+    if (chg) {
+        cv_rect(GX + 15, y + 4, 22, 24, BG);
+        bolt(GX + 17, y + 4, 2, ORANGE);
+    }
+}
+static void g_batt(void)
+{
+    static const char *const W[4] = {"Very low", "Low", "Medium", "Good"};
+    int32_t q = linked() ? bat.sq : -1;
+    const char *w = bat.fm < 0 ? "--" : W[bat.fm];
+    char b[32];
+    big_batt(GY, bat.fm, -1, bat_fm_low(), 0);
+    cv_text(GX + 66, GY - 3, &FONT_B, "FM-1", TX);
+    cv_text(GX + 224 - text_w(&FONT_B, w), GY - 3, &FONT_B, w, TX);
+    cv_text(GX + 66, GY + 17, &FONT_XS, "Reads high on USB power", TX2);
+    cv_rect(GX, GY + 41, 224, 1, RULE);
+    big_batt(GY + 51, -1, q, q >= 0 && bat_sq_low(), q >= 0 && bat.dir > 0 && q < 100);
+    cv_text(GX + 66, GY + 48, &FONT_B, "SEQTRAK", TX);
+    b[0] = 0;
+    if (q >= 0)
+        int_text(q, b);
+    text_cat(b, q >= 0 ? " %" : "--");
+    cv_text(GX + 224 - text_w(&FONT_B, b), GY + 48, &FONT_B, b, TX);
+    bat_left_text(b);
+    cv_text(GX + 66, GY + 68, &FONT_XS, b, TX2);
+}
+
 /* ---- what every page shares: the top bar with two lines under it, and the knobs' strip */
 /* note: a few words at the right of the second line, before the pages' dots */
+#define BATC RGB(118, 124, 130)           /* the batteries' outline, and their level, on the top bar */
+#define BATL RGB(84, 90, 96)
+static int head_tight;                   /* the simulator's tests: a name and the text at its right that touch */
+static void bar_batt(int32_t x, int32_t w, int low)    /* 18 high, its tip included in w + 2 */
+{
+    cv_rect(x + w, 10, 2, 6, low ? ORANGE : BATC);
+    pill(x, 4, w, 18, low ? ORANGE : BATC);
+}
+static int32_t bar_batts(void)           /* the FM-1's bars, then the SEQTRAK's percentage, always at the far right; returns their left */
+{
+    int32_t x = 202, q = linked() ? bat.sq : -1, low = q >= 0 && bat_sq_low(), i;
+    char t[8];
+    bar_batt(x, 30, low);
+    if (!low) {
+        cv_rect(x + 2, 6, 26, 14, BAR);
+        cv_rect(x + 2, 6, q > 0 ? 26 * q / 100 : 0, 14, BATL);
+    }
+    t[0] = 0;
+    if (q >= 0)
+        int_text(q, t);
+    text_mid(x, 6, 30, &FONT_XS, q >= 0 ? t : "--", low ? INK : ONBAR);
+    x = 171;
+    low = bat_fm_low();
+    bar_batt(x, 24, low);
+    cv_rect(x + 2, 6, 20, 14, BAR);
+    for (i = 0; i < bat.fm; i++)
+        cv_rect(x + 3 + i * 6, 7, 5, 12, low ? ORANGE : ONBAR);
+    return x;
+}
 static void head(const char *name, const char *right, const char *l1, const char *l2, const char *note, uint32_t sub, uint32_t n)
 {
     uint32_t i;
+    int32_t x;
     char b[48];
     cv_begin(240, 76, BG);
     cv_rect(0, 0, 240, 26, BAR);
+    x = bar_batts();
     if (ui.msg_until) {
         b[0] = 0;
         text_cat(b, ui.msg[0]);
         text_cat(b, " ");
         text_cat(b, ui.msg[1]);
+        if (8 + text_w(&FONT_B, b) > x - 6)            /* a long one takes the batteries' place */
+            cv_rect(0, 0, 240, 26, BAR);
         cv_text(8, 4, &FONT_B, b, ONBAR);
     } else {
         cv_text(8, 4, &FONT_B, name, ORANGE);
-        cv_text(232 - text_w(&FONT_XS, right), 6, &FONT_XS, right, ONBAR);
+        if (right[0]) {
+            cv_rect(x - 8, 6, 1, 14, BATC);
+            x -= 15 + text_w(&FONT_XS, right);
+            cv_text(x, 6, &FONT_XS, right, ONBAR);
+            if (x < 8 + text_w(&FONT_B, name) + 5)
+                head_tight++;
+        }
     }
     cv_text(8, 30, &FONT_S, l1, TX);
     cv_text(8, 52, &FONT_S, l2, TX2);
@@ -883,6 +1009,9 @@ static void read_text(char *b)           /* "Read 512, lost 9, 6 ms", or how man
 }
 static void draw(void)
 {
+    static const char *const SAY[3][3] = {{"At this level, the icon turns", "orange and a message shows", "once, on any page."},
+                                          {"The FM-1 learns your presses.", "The 7 keys at the right are", "less precise than the others."},
+                                          {"No battery message, and the", "SEQTRAK's icon never turns", "orange."}};
     uint32_t n, i, t = ui.trk;
     const page_t *pg = page_now(&n);
     char b[48], r[12], e[48], x[24], g[24];
@@ -899,11 +1028,17 @@ static void draw(void)
     text_cat(r, "CH ");
     int_text((int32_t)t + 1, x);
     text_cat(r, x);
+    if (ui.page == B_GLO || ui.page == B_SAVE)          /* the track's MIDI channel, on the pages about the track */
+        r[0] = 0;
     sound_text(t, b);
     e[0] = 0;
     title_cat(e, pg->title);
     if (pg == &PG_GLO[2])                /* GLO, Connection: how the reading goes, in place of the sound */
         read_text(b);
+    if (pg->g == G_VEL || pg->g == G_BATT) {
+        b[0] = 0;
+        text_cat(b, pg->g == G_BATT ? bat_head() : set.vel_touch ? "Touch: firmer is louder" : "Fixed: all notes alike");
+    }
     if (SEC_OF(pg)) {                    /* EDIT on drums and synths: the group, and the page's place in it */
         uint32_t of, at = deep_place(&of);
         r[0] = g[0] = 0;
@@ -940,6 +1075,8 @@ static void draw(void)
     case G_BPM: g_bpm(); break;
     case G_SNAP: g_snap(); break;
     case G_THEME: g_theme(); break;
+    case G_VEL: g_vel(); break;
+    case G_BATT: g_batt(); break;
     case G_DLFO: g_dlfo(t); break;
     case G_OP: g_op(t); break;
     case G_PENV: g_eg4(t, P_PR1, P_PL1); break;
@@ -955,7 +1092,12 @@ static void draw(void)
     /* 3. the four knobs */
     cv_begin(240, 64, BG2);
     cv_rect(0, 0, 240, 1, RULE);
-    for (i = 0; i < 4u; i++) {
+    n = pg->g == G_BATT ? 0u : pg->g == G_VEL && set.vel_touch ? 1u : 2u;          /* one knob, and a few words beside it */
+    for (i = 0; n < 2u && i < 3u; i++)
+        cv_text(66, 6 + (int32_t)i * 16, &FONT_XS, SAY[n ? 1 : set.alert ? 0 : 2][i], TX2);
+    if (n < 2u)
+        cv_rect(60, 6, 1, 52, RULE);
+    for (i = 0; i < (n < 2u ? 1u : 4u); i++) {
         uint32_t p = pg->k[i];
         int32_t x0 = 6 + (int32_t)i * 60, w;
         const char *lab = PRM[p].lab;

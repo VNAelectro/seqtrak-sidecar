@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* How hard the FM-1's keys play. Fixed: every note at the level chosen on GLO's Display and keys page. Touch: from fm1-base's
+/* How hard the FM-1's keys play. Fixed: every note at the level chosen on GLO's Key velocity page. Touch: from fm1-base's
  * lib/touch, which guesses the force from the contact under the key. That guess is rough, so three things steady it: soft notes
  * never go under VEL_MIN, each key learns its own light and firm presses (lib/sense.c, sense_learn), and that is saved. */
 #define VEL_MIN 45u
