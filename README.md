@@ -55,6 +55,10 @@ The SEQTRAK comes in grey and orange, or in black. So does Sidecar: pick the the
 
 ### The controls
 
+<p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/controls-dark.svg"><img src="docs/images/controls.svg" width="860" alt="The FM-1's controls with Sidecar. Always the same: MASTER is the volume, SELECT the track, PRESETS the sound, ALGORITHM the page, OCT the octave or the sound families, and each of the twelve buttons its section. Depending on the page: the four knobs and the keyboard."></picture>
+</p>
+
 These never change, whatever is on screen:
 
 | On the FM-1 | What it does |

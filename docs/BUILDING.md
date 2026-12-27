@@ -66,7 +66,7 @@ loses up to a quarter of the messages. GitHub runs all of them on every push (`t
 | `app/app.c` | buttons, keyboard, LFO, snapshots |
 | `tests/` | simulator scripts: `./build.sh --host`, then `sh tests/run_tests.sh` |
 
-`docs/MENUS.md` and every picture in `docs/images` (but the two drawings of the cable) are made by `tools/gen_docs.py`, in the
+`docs/MENUS.md` and every picture in `docs/images` (but the drawings of the cable and of the controls) are made by `tools/gen_docs.py`, in the
 simulator: run it after changing a page.
 
 `app/deep.h` and `app/logo.h` are generated. `tools/gen_deep.py` needs the table `data/eq-frequency-tables.csv` of
