@@ -129,10 +129,10 @@ SEQTRAK app nor any known MIDI message turns this off, and Sidecar cannot refuse
 
 1. **Charge the FM-1 fully before you play.** An FM-1 that is not full probably also refills its own battery from the SEQTRAK's. A full one
    should take less, though never nothing. This keeps the single cable: the best choice on the move.
-2. **For a long session, use a USB-C hub and a charger or a power bank.** This is what Yamaha recommends to charge the SEQTRAK while
-   a MIDI device is connected. Plug the SEQTRAK, the FM-1 and the charger into the hub, the charger into its power input (often marked PD).
-   Yamaha asks for a USB Power Delivery charger, 4.8 to 5.2 V, 1.5 A or more. **Try it at home first**: with one hub at
-   least, the SEQTRAK saw a MIDI keyboard but not the FM-1. [What to check](#through-a-usb-hub).
+2. **For a longer session, use a USB-C hub with Power Delivery, and a power bank or a charger.** This is what Yamaha recommends to
+   charge the SEQTRAK while a MIDI device is connected. **The only hub setup I got to work is the SEQTRAK, the FM-1 and a power bank on a
+   USB-C hub.** If I add a second MIDI device, such as a keyboard, the SEQTRAK only takes the first one plugged in.
+   [How to set it up](#through-a-usb-hub).
 
 Good to know:
 
@@ -143,11 +143,24 @@ Good to know:
 
 ## Through a USB hub
 
-If the FM-1 works on a direct cable but not through a hub:
+Ideal for longer sessions: the hub powers the SEQTRAK and the FM-1 while you play. It takes Sidecar 0.13.2 or later.
 
+1. Plug the hub's own USB-C cable into the SEQTRAK.
+2. Plug the power bank or the charger into the hub's power input, often marked PD. Yamaha asks for USB Power Delivery, 4.8 to
+   5.2 V, 1.5 A or more.
+3. Plug the FM-1 into a data port of the hub, with a data cable. It connects after a few seconds.
+
+> [!IMPORTANT]
+> **Connect only one MIDI device to the hub: the FM-1.** The only hub setup I got to work is the SEQTRAK, the FM-1 and a power bank on
+> a USB-C hub. With a second MIDI device, such as a keyboard, the SEQTRAK only takes the first one plugged in. The other one
+> lights up, but the SEQTRAK ignores it.
+
+**If the FM-1 does not connect:**
+
+- Unplug every other MIDI device from the hub, then unplug the FM-1 and plug it in again.
 - USB, on GLO's Connection page, must be on Device: the SEQTRAK is the host.
-- Use a port of the hub that carries data, with a data cable. A USB-C port marked PD often only takes power.
-- Start with the FM-1 alone on the hub, then add the others.
+- Try another port of the hub: one marked PD often only takes power.
+- Try the FM-1 on a direct cable. If that works, the hub may be the cause: not every hub suits the SEQTRAK.
 
 While no SEQTRAK is found, the Connection page counts what the USB does since power-on:
 
@@ -155,7 +168,7 @@ While no SEQTRAK is found, the Connection page counts what the USB does since po
 | --- | --- | --- |
 | 0 | 0 | nothing sees the FM-1: the port, the cable or the hub |
 | more | 0 | it is seen, but the talk never starts |
-| more | more | the SEQTRAK reads what the FM-1 is, then does not take it |
+| more | more | the SEQTRAK starts to talk to the FM-1, then stops: another MIDI device may have come first |
 
 New tries: after ten quiet seconds, the FM-1 leaves the USB and comes back by itself, as if unplugged and plugged again.
 

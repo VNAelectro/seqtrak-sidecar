@@ -1,12 +1,11 @@
 # Changelog
 
 ## 0.13.2
-- The FM-1 takes its USB address at once, for a SEQTRAK that goes on quickly behind a hub (a trial).
-- GLO, Connection also shows the last request received when the SEQTRAK is not found.
-
-## 0.13.1
-- When the SEQTRAK is not found, GLO, Connection shows how far the USB gets, and the FM-1 tries again by itself every ten seconds.
-- The manual says what to check when a USB hub is in between.
+- The FM-1 now connects to the SEQTRAK through a USB hub. With a power bank on the hub's power input, both stay powered for
+  longer sessions. Connect only one MIDI device to the hub, the FM-1: the SEQTRAK only takes the first one plugged in.
+- When the SEQTRAK is not found, GLO, Connection shows how far the USB gets and the last request received, and the FM-1 tries again by
+  itself every ten seconds.
+- The manual explains how to set up the hub, and what to check if the FM-1 does not connect.
 
 ## 0.13.0
 - FX has six pages: Track effect, Send delay, Send reverb, Master FX1, FX2 and FX3, each with its effect and its three main settings. The
