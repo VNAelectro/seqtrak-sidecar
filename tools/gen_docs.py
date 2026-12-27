@@ -12,9 +12,7 @@ MENU = IMG / "menus"
 MENU.mkdir(parents=True, exist_ok=True)
 GREY = (128, 132, 137)
 SLIDERS = "".join(f"midi {c} {n:02X} {v:02X}\n" for c, n, v in
-                  [("B7", 0x6B, 0x4E), ("B7", 0x6C, 0x30), ("B7", 0x6D, 0x3C), ("B0", 0x66, 0x40), ("B0", 0x67, 0x2A), ("B0", 0x68, 0x38),
-                   ("B0", 0x69, 0x52), ("B0", 0x6A, 0x24), ("B0", 0x6E, 0x46), ("B0", 0x6F, 0x50), ("B0", 0x70, 0x40),
-                   ("B0", 0x71, 0x34), ("B0", 0x72, 0x3A), ("B0", 0x73, 0x48), ("B7", 0x1C, 0x50)])
+                  [("B7", 0x1C, 0x50)])
 SMP = "sysex F0 43 10 7F 1C 0C 50 0A 00 00 56 6F 63 61 6C 20 31 F7\n"
 DARK = "tap GLO\nturn ALGO 3 100\nturn K1 1 100\nwait 60\ntap HOME\nwait 100\n"
 
@@ -40,7 +38,7 @@ def sheet(name, pics, cols=4):
 # ---- the pages, read from the code
 src = (ROOT / "app/map.h").read_text()
 deep = (ROOT / "app/deep.h").read_text()
-LAB = dict(re.findall(r"\[(\w+)\] = (?:CC|CCG|SX|LOC)\(\"([^\"]*)\"", src)) | dict(re.findall(r"\[(\w+)\] = \{\"([^\"]*)\"", deep))
+LAB = dict(re.findall(r"\[(\w+)\] = (?:CC|CCG|SX|LOC)\(\"([^\"]*)\"", src)) | dict(re.findall(r"\[(\w+)\] = \{\"([^\"]*)\"", src + deep))
 SEC = re.findall(r'"([^"]*)"', re.search(r"SEC\[\] = \{(.*?)\};", deep, re.S)[1])
 ENTRY = r'\{"([^"]+)", (G_\w+), \{(\w+), (\w+), (\w+), (\w+)(?:, (\d+))?\}\}'
 def pages(name):
@@ -56,8 +54,8 @@ def label(p, page):
         return ""
     if p == "P_FX1" and page == "Keyboard":
         return "Effect"
-    m = re.fullmatch(r"Param (\d)", LAB[p])
-    return f"slider {m[1]} *" if m else LAB[p]
+    m = re.fullmatch(r"Setting (\d)", LAB[p])
+    return f"setting {m[1]} *" if m else LAB[p]
 def title(t, short=False): return t.replace("Op # ", "Op " if short else "Operator: ").replace("Layer # ", "Layer ").replace(" #", "")
 def table(ps):
     o = ["| Page | KNOB1 | KNOB2 | KNOB3 | KNOB4 |", "| --- | --- | --- | --- | --- |"]
@@ -75,7 +73,7 @@ sheet("menus/home", h)
 h[0].save(IMG / "home-keys.png"); h[1].save(IMG / "home-mix.png")
 s = walk("SEL", 2)
 sheet("menus/sel", s)
-sheet("menus/fx", walk("FX", 5), 3)
+sheet("menus/fx", walk("FX", 6), 3)
 sheet("menus/env-lfo", walk("ENV", 1) + walk("LFO", 1, "tap LFO\nturn K4 12 60\ntap HOME\n"))
 sheet("menus/arp", walk("ARP", 2))
 sheet("menus/seq", walk("SEQ", 2))
@@ -201,8 +199,11 @@ The pictures below come from the simulator, with a made-up project.
 On Keyboard, the keys play the active track. On Mix & mute, the black keys mute and white keys 1 to 11 choose the track.
 
 ## SEL: the mix
-""", pic("menus/sel", "Mixer, Equalizer"), table(PG["SEL"]), "\n## FX: the effects\n", pic("menus/fx", "The five effect pages"), table(PG["FX"]), """
-\\* Three settings that depend on the effect: their real names are on screen (Dry/Wet, Time, Feedback...).
+""", pic("menus/sel", "Mixer, Equalizer"), table(PG["SEL"]), "\n## FX: the effects\n", pic("menus/fx", "The six effect pages"), table(PG["FX"]), """
+\\* The three main settings of the effect chosen: their names are on screen (Dry/Wet, Time, Feedback...).
+
+Track effect belongs to the active track. The five others are **global**: the whole project shares them, and the top bar says so.
+[More about the effects](MANUAL.md#effects).
 
 ## ENV and LFO
 """, pic("menus/env-lfo", "Envelope and filter, LFO"), table(PG["ENV"] + PG["LFO"]), """

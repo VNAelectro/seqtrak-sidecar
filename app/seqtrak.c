@@ -89,6 +89,7 @@ static void ask_track(uint32_t t);
 static void rd_check(uint32_t p, uint32_t t);
 static void rd_loading(uint32_t trks, uint32_t ms);
 static void rd_answer(uint32_t a);
+static void rd_hold(uint32_t ms);
 static int read_sysex(uint32_t a, const uint8_t *d, uint32_t n);
 static void redraw_soon(void);
 static void rq_name_done(uint32_t t);
@@ -99,6 +100,8 @@ static int deep_sysex(uint32_t a, const uint8_t *d, uint32_t len);
 static uint32_t prm_addr(uint32_t p, uint32_t t, uint32_t base)
 {
     const param_t *q = &PRM[p];
+    if (is_fx(p))
+        return fx_addr(p, t, fx_nth(p) ? fx_set(p, t)->n : 0u);
     if (q->fl & F_PAD)
         return (base | (set.pad - 1u) << 12) + (p == P_SDEC && get(P_SGATE, t) ? 3u : 0u);
         /* 50 eA xx, 41 eA xx: e = 0 to 6. The decay of a sample in Gate mode is its release (41 eA 37) */
@@ -125,6 +128,8 @@ static uint32_t prm_addr(uint32_t p, uint32_t t, uint32_t base)
 static int applies(uint32_t p, uint32_t t)
 {
     uint32_t y = TRK[t].type;
+    if (is_fx(p) && fx_nth(p))
+        return fx_set(p, t)->n != 0;                   /* none before the type is known */
     if (p == P_PITCH)
         return y == T_DRUM;
     if (p >= P_MODE && p <= P_OCT)
@@ -177,7 +182,7 @@ static int send_sx(uint32_t p, uint32_t t, int32_t v)
         d[3] = (uint8_t)(x & 0x7Fu);
         n = 4;
     } else if (q->fl & F_SIZE2) {
-        uint32_t x = (uint32_t)(v + q->bias), w = p == X_DETU ? 4u : 7u;               /* Detune: two halves of a byte */
+        uint32_t x = is_fx(p) && !fx_nth(p) ? fx_code((uint32_t)v) : (uint32_t)(v + q->bias), w = p == X_DETU ? 4u : 7u;               /* Detune: two halves of a byte */
         d[0] = (uint8_t)(x >> w & 0x7Fu);
         d[1] = (uint8_t)(x & ((1u << w) - 1u));
         n = 2;
@@ -186,10 +191,24 @@ static int send_sx(uint32_t p, uint32_t t, int32_t v)
     }
     if (p == P_SDEC && !get(P_SGATE, t) && sx_write(a + 1u, d, n))      /* Trigger mode: decay 1 and decay 2 */
         return 0;
+    if (is_fx(p) && fx_nth(p) && fx_set(p, t)->n2) {   /* two that go together: a delay's two times, or a filter's cutoff, and only wet */
+        uint8_t w[2] = {0, 127};
+        if (sx_write(fx_addr(p, t, fx_set(p, t)->n2), fx_set(p, t)->n2 == 10u ? w : d, 2))
+            return 0;
+    }
     sx_ms = now;
-    return sx_write(a, d, n) == 0;
+    if (sx_write(a, d, n))
+        return 0;
+    if (is_fx(p) && !fx_nth(p)) {        /* another effect: its settings once it is loaded */
+        rd_hold(250);
+        fx_ask(p, t);
+    }
+    return 1;
 }
 
+#define FILT_RAW 1024                    /* added to what is read back, to tell it from a CC */
+static struct { int16_t raw; uint8_t own; } filt[NT][2];               /* own: a knob set it, the next answer goes with it (filt_same) */
+static int is_filt(uint32_t p) { return p == P_CUT || p == P_RES; }
 /* changed values go out, only the latest when a knob moves fast; mutes first */
 static void seq_flush(uint32_t max)
 {
@@ -208,12 +227,14 @@ static void seq_flush(uint32_t max)
     for (i = 0; i < NT * NP && max; i++, at = (at + 1u) % (NT * NP)) {
         t = at / NP;
         p = at % NP;
-        if (!dirty[t][p])
+        if (!dirty[t][p] || (is_fx(p) && !fx_nth(p) && (int32_t)(now - fx_at) < 0))
             continue;
         if (PRM[p].kind == K_CC ? !send_cc(p, t, val[t][p]) : !send_sx(p, t, val[t][p]))
             return;                                    /* no more room: next pass */
         dirty[t][p] = 0;
         sent_at[t][p] = now;
+        if (is_filt(p))
+            filt[t][p == P_RES].own = 1;
         rd_check(p, t);
         max--;
     }
@@ -229,7 +250,7 @@ static void bank_pc(uint32_t t, uint32_t msb, uint32_t n)
 static void forget_sound(uint32_t t)     /* another sound: its settings are no longer known */
 {
     uint32_t p;
-    for (p = P_REV; p <= P_FX3; p++)
+    for (p = P_REV; p <= P_FX3; p++)     /* its effect too */
         if (!(PRM[p].fl & F_GLOB) && p != P_MUTE && p != P_SOLO) {
             known[t][p] = 0;
             dirty[t][p] = 0;
@@ -252,6 +273,21 @@ static void sound_send(uint32_t t)       /* sounds 63/x, samples 62/x, 128 per b
     ask_track(t);
     rd_loading(1u << t, 150);                        /* time for it to load */
 }
+/* Cutoff and resonance go out as CC 74 and 71, 0 to 127, and are read back in the filter's own units: 0 to 512, 0 to 127 with 16 in the
+ * middle. How the SEQTRAK turns one into the other is not documented, so the value set by a knob, here or there, is kept as it
+ * is, with what the SEQTRAK then answers (raw). Only another answer, so a real change, is converted. */
+static int32_t filt_conv(uint32_t p, int32_t x)
+{
+    int32_t mid = p == P_CUT ? 256 : 16, top = p == P_CUT ? 512 : 127;
+    return clamp(x <= mid ? x * 64 / mid : 64 + ((x - mid) * 63 + (top - mid) / 2) / (top - mid), 0, 127);
+}
+static int filt_same(uint32_t p, uint32_t t, int32_t x)                /* 1: nothing new, the value on screen stays */
+{
+    uint32_t k = p == P_RES, same = known[t][p] && (filt[t][k].own || filt[t][k].raw == x);
+    filt[t][k].raw = (int16_t)x;
+    filt[t][k].own = 0;
+    return (int)same;
+}
 static void learn(uint32_t p, uint32_t t, int32_t v)   /* a value coming from the SEQTRAK */
 {
     uint32_t s = slot(p, t);
@@ -259,7 +295,26 @@ static void learn(uint32_t p, uint32_t t, int32_t v)   /* a value coming from th
         return;                          /* the FM-1's LFO moves it: not the knob's value */
     if (dirty[s][p] || (sent_at[s][p] && plat_ms() - sent_at[s][p] < 400u))
         return;                          /* it is being turned right now: this is an echo */
-    v = clamp(v, PRM[p].min, PRM[p].max);
+    if (is_filt(p) && v >= FILT_RAW) {
+        v -= FILT_RAW;
+        if (filt_same(p, t, v))
+            return;
+        v = filt_conv(p, v);
+    } else if (is_filt(p)) {
+        filt[t][p == P_RES].own = 1;     /* its CC: exact */
+    }
+    if (is_fx(p) && !fx_nth(p)) {        /* a type's two bytes */
+        v = (int32_t)fx_find(p, (uint32_t)v);
+        if (!known[s][p] || val[s][p] != v) {
+            fx_forget(p, t);
+            val[s][p] = (int16_t)v;
+            known[s][p] = 1;
+            fx_ask(p, t);
+            redraw_soon();
+        }
+        return;
+    }
+    v = clamp(v, p_min(p, t), p_max(p, t));
     if (known[s][p] && val[s][p] == v)
         return;
     val[s][p] = (int16_t)v;
@@ -341,6 +396,8 @@ int app_sysex(const uint8_t *p, uint32_t n)            /* the bytes between F0 a
         if (k == P_MUTE)
             x = x != 0;
         x -= q->kind == K_SX ? (uint32_t)(int32_t)q->bias : 0u;
+        if (is_filt(k))
+            x += FILT_RAW;               /* read back, not a CC */
         if (k == P_SGATE && (int32_t)x != get(k, tr)) {        /* its decay is at another address */
             known[10][P_SDEC] = 0;
             ask(P_SDEC, 10);
@@ -532,10 +589,15 @@ static void value_text(uint32_t p, uint32_t t, char *b, int full)
         if (full)
             s = N_ARP[v];
         break;
-    case V_FXT: case V_FXM: case V_FXR: case V_FXD:
-        if (full)
+    case V_FXT:
+        if (fx_bypassed(p))
+            s = "Off";
+        else if (full)
             s = fx_of(p, t)->name;
+        else
+            v = (int32_t)fx_place(p, t);
         break;
+    case V_FXP: fx_text(p, t, b); return;
     default: break;
     }
     if (s)

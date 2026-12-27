@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+- FX has six pages: Track effect, Send delay, Send reverb, Master FX1, FX2 and FX3, each with its effect and its three main settings. The
+  global ones say so.
+- The effect shown is the one loaded: it could be a wrong one before, such as a filter instead of a reverb.
+- The settings are read from the SEQTRAK, with real values, instead of "--".
+- KNOB1 offers every effect the SEQTRAK allows in that place, and switches a master effect off.
+- Cutoff and Reso no longer fall back to 64 after a turn, on any page: they were read from another filter than the one the knobs move.
+- FX base is gone from GLO, Connection: no longer needed.
+
 ## 0.12.0
 - The two batteries, always at the top right: the FM-1's in bars, the SEQTRAK's in percent. New page GLO, Batteries: time left on the
   SEQTRAK, and an alert when one gets low.

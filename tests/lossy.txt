@@ -1,12 +1,12 @@
 # A SEQTRAK that answers, with 1 message in 10 lost (SIDECAR_FAKE=10, app/fake.c): everything ends up read, and right.
-# At 32 s, another project is chosen on the SEQTRAK itself (SIDECAR_FAKE_SCRIPT=panel)
+# At 36 s, another project is chosen on the SEQTRAK itself (SIDECAR_FAKE_SCRIPT=panel)
 wait 900
 turn SELECT 1 200
 wait 200
 turn SELECT 1 200
 wait 200
 turn SELECT -3 200
-wait 12000
+wait 14000
 expect track 7
 expect linked 1
 expect unread 0
@@ -43,11 +43,11 @@ turn K2 -5 20
 wait 2500
 expect wrong 0
 # another project, another sound
-wait 20000
+wait 26000
 expect unread 0
 expect wrong 0
 turn PRESET 3 60
-wait 9000
+wait 14000
 expect unread 0
 expect wrong 0
 tap GLO

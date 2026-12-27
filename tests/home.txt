@@ -1,7 +1,7 @@
 # the pictures of HOME for the documentation: a bar of music, two tracks muted
 wait 5500
 sysex F0 43 10 7F 1C 0C 01 17 35 00 57 61 72 6D 20 50 61 00 64 00 00 F7
-sysex F0 43 10 7F 1C 0C 31 17 36 54 F7
+sysex F0 43 10 7F 1C 0C 31 37 03 02 52 F7
 sysex F0 43 10 7F 1C 0C 31 27 02 29 F7
 sysex F0 43 10 7F 1C 0C 30 52 29 7D F7
 sysex F0 43 10 7F 1C 0C 30 55 29 7D F7

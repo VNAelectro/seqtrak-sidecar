@@ -1,0 +1,70 @@
+# the effects, against a SEQTRAK that answers (SIDECAR_FAKE_DEMO=1). fxt: the type on screen, its two bytes as one number
+wait 9000
+tap FX
+wait 300
+# 1. the track: SPX Chorus, 03 20
+expect sub 0
+expect fxt 416
+# 2. Tempo Cross Delay, 02 10; 3. R3 Hall, 01 01
+turn ALGO 1 100
+wait 300
+expect fxt 272
+turn ALGO 1 100
+wait 300
+expect fxt 129
+shot 1-reverb.png
+# its reverb time
+turn K2 1 300
+wait 1200
+expect wrong 0
+# 4. Master FX1: SPX Hall, a reverb, although its preset number says nothing of it
+turn ALGO 1 100
+wait 300
+expect fxt 130
+shot 2-master1.png
+# another effect: only the one stopped on goes out, then its settings are read
+turn K1 3 60
+wait 1500
+shot 3-master1-next.png
+expect unread 0
+expect wrong 0
+# 5. Master FX2: a filter. Its cutoff goes with Dry/Wet, set to wet
+turn ALGO 1 100
+wait 300
+expect fxt 1576
+shot 4-master2.png
+turn K2 5 100
+wait 100
+expect x304415 127
+wait 1500
+expect wrong 0
+# left of the first effect: off, then on again as it was
+turn K1 -1 200
+wait 600
+shot 5-off.png
+expect x304447 0
+turn K1 1 200
+wait 600
+expect x304447 1
+expect fxt 1576
+# 6. Master FX3: it only takes what the SEQTRAK allows there
+turn ALGO 1 100
+wait 300
+expect fxt 1660
+shot 6-master3.png
+turn K1 -1 200
+wait 1500
+expect fxt 1648
+expect unread 0
+expect wrong 0
+# a snapshot brings the track's effect back
+turn ALGO 1 100
+wait 300
+turn K2 10 100
+wait 100
+press SAVE
+wait 1000
+release SAVE
+wait 1500
+expect wrong 0
+expect tight 0

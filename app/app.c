@@ -19,7 +19,7 @@ static const uint8_t SNAP_P[NSNAP] = {P_VOL, P_PAN, P_REV, P_DLY, P_MUTE, P_CUT,
 typedef struct {
     uint32_t magic;
     int8_t kbd_oct;
-    uint8_t track, usb_host, readback, fx_base, glow, pad, theme;      /* theme: 0 light, 1 dark */
+    uint8_t track, usb_host, readback, spare, glow, pad, theme;      /* theme: 0 light, 1 dark */
     uint16_t snd[NT];                    /* the last sound PRESETS chose */
     uint8_t lfo[NT][4];
     uint8_t snap[4][NT][NSNAP];          /* SNAP_NONE: unknown value, never recalled */
@@ -60,6 +60,7 @@ static void snd_heard(uint32_t t);
 static uint32_t slot(uint32_t p, uint32_t t) { return PRM[p].fl & F_GLOB ? 0u : t; }
 static int16_t xval[NX];
 static uint8_t xknown[NX], xdirty[NX];
+static int32_t p_min(uint32_t p, uint32_t t), p_max(uint32_t p, uint32_t t);           /* fx.c */
 static int32_t get(uint32_t p, uint32_t t) { return p >= NP ? xval[p - NP] : val[slot(p, t)][p]; }
 static uint32_t is_known(uint32_t p, uint32_t t) { return p >= NP ? xknown[p - NP] : PRM[p].kind == K_LOC || known[slot(p, t)][p]; }
 
@@ -73,7 +74,7 @@ static void put(uint32_t p, uint32_t t, int32_t v)
         return;
     }
     t = slot(p, t);
-    val[t][p] = (int16_t)clamp(v, PRM[p].min, PRM[p].max);
+    val[t][p] = (int16_t)clamp(v, p_min(p, t), p_max(p, t));
     known[t][p] = 1;
     if (PRM[p].kind == K_CC || PRM[p].kind == K_SX)
         dirty[t][p] = 1;
@@ -130,14 +131,6 @@ void app_say(const char *a, const char *b)
     }
 }
 
-static const fx_t *fx_of(uint32_t p, uint32_t t)      /* the effect a template number stands for */
-{
-    int32_t v = get(p, t) - set.fx_base;
-    uint32_t n = p == P_FXT || p == P_MXT ? 64u : 8u;
-    const fx_t *l = p == P_FXT ? FX_T : p == P_MXT ? FX_M : p == P_RVT ? FX_R : FX_D;
-    return v < 0 || v >= (int32_t)n ? &FX_BASIC : &l[v];
-}
-
 static const page_t *page_now(uint32_t *n)
 {
     const page_t *p = pages_of(ui.page, TRK[ui.trk].type, n);
@@ -149,6 +142,8 @@ static const page_t *page_now(uint32_t *n)
 static void title_cat(char *d, const char *s);
 static int bt_on(void);
 #include "activity.c"
+static void ask(uint32_t p, uint32_t t);           /* read.c */
+#include "fx.c"
 #include "seqtrak.c"
 #include "sample.c"
 #include "deep.c"
@@ -189,7 +184,6 @@ static void settings_load(void)
         set.magic = SET_MAGIC;
         set.track = 7;
         set.readback = 1;
-        set.fx_base = 1;
         set.glow = 1;
         set.pad = 1;
         set.vel_fix = 100;
@@ -212,7 +206,6 @@ static void settings_load(void)
     set.vel_fix = (uint8_t)clamp(set.vel_fix, 1, 127);
     set.alert = set.alert > 50u ? 20u : set.alert;
     set.readback &= 1u;
-    set.fx_base &= 1u;
     set.glow = (uint8_t)clamp(set.glow, 0, 2);
     set.pad = (uint8_t)clamp(set.pad, 1, 7);
     for (t = 0; t < NT; t++) {
@@ -231,13 +224,17 @@ static uint32_t snap_has(uint32_t t, uint32_t i)       /* does the chosen scope 
     int32_t sc = get(P_SCOPE, 0);
     return sc == 2 || (sc == 1 && i < SNAP_MIX) || (sc == 0 && t == ui.trk);
 }
+static uint8_t snap_get(uint32_t p, uint32_t t)        /* the effects' settings as 0 to 127: their ranges depend on the effect */
+{
+    return !is_known(p, t) || (is_fx(p) && !fx_set(p, t)->n) ? SNAP_NONE : (uint8_t)(is_fx(p) ? fx_get7(p, t) : get(p, t));
+}
 static void snap_store(void)
 {
     uint32_t t, i, m = (uint32_t)get(P_MEM, 0);
     for (t = 0; t < NT; t++)
         for (i = 0; i < NSNAP; i++)
             if (snap_has(t, i))
-                set.snap[m][t][i] = is_known(SNAP_P[i], t) ? (uint8_t)get(SNAP_P[i], t) : SNAP_NONE;
+                set.snap[m][t][i] = snap_get(SNAP_P[i], t);
     app_say(settings_save() == 0 ? "SAVED" : "FAILED", N_MEM[m]);
 }
 /* pct 0..100: from the state taken at the start to the snapshot */
@@ -251,6 +248,11 @@ static void snap_apply(int32_t pct)
                 continue;
             from = ui.morph_from[t][i] == SNAP_NONE ? to : ui.morph_from[t][i];
             v = p == P_MUTE ? (pct >= 50 ? to : from) : from + (to - from) * pct / 100;
+            if (is_fx((uint32_t)p)) {
+                if (!fx_set((uint32_t)p, t)->n)
+                    continue;            /* no such setting in the effect loaded now */
+                v = fx_from7((uint32_t)p, t, v);
+            }
             if (v != get((uint32_t)p, t) || !is_known((uint32_t)p, t))
                 put((uint32_t)p, t, v);
         }
@@ -260,7 +262,7 @@ static void morph_arm(void)
     uint32_t t, i;
     for (t = 0; t < NT; t++)
         for (i = 0; i < NSNAP; i++)
-            ui.morph_from[t][i] = is_known(SNAP_P[i], t) ? (uint8_t)get(SNAP_P[i], t) : SNAP_NONE;
+            ui.morph_from[t][i] = snap_get(SNAP_P[i], t);
     ui.morph_on = 1;
 }
 static void morph_drop(void)             /* memory, scope or track changed: the morph starts again from zero */
@@ -372,6 +374,31 @@ static void solo_set(uint32_t t, int32_t on)
     put(P_SOLO, t, on);
 }
 
+/* an effect's knob: 1 if there is nothing more to do */
+static int fx_turned(uint32_t p, uint32_t t, int32_t e)
+{
+    uint32_t ty = fx_type(p);
+    if (!is_known(ty, t)) {              /* nothing can be set before its type is known */
+        ask(ty, t);
+        app_say(set.readback ? "READING" : "READBACK", set.readback ? "WAIT" : "IS OFF");
+        return 1;
+    }
+    if (p == ty) {
+        fx_turn(p, t, e);
+        return 1;
+    }
+    if (!fx_set(p, t)->n) {              /* this effect has fewer settings, or there is none */
+        if (ui.page == B_HOME)
+            app_say("NO EFFECT", "HERE");
+        return 1;
+    }
+    if (set.readback && !is_known(p, t) && *rq_of(p, t)) {     /* asked and not answered yet; after a while, turn anyway */
+        app_say("READING", "WAIT");
+        return 1;
+    }
+    return 0;
+}
+
 static void knob(uint32_t i, int32_t e, uint32_t fast)
 {
     uint32_t n, p = page_now(&n)->k[i], t = ui.trk;
@@ -382,14 +409,16 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
         pmode_turn(e);
         return;
     }
-    span = PRM[p].max - PRM[p].min;
+    if (is_fx(p) && fx_turned(p, t, e))
+        return;
+    span = p_max(p, t) - p_min(p, t);
     if (span > 64)
         e *= fast < 35u ? (span > 400 ? span / 80 : 5) : fast < 70u ? 2 : 1;
     if (is_deep(p) && deep_wait(p)) {
         app_say("READING", "WAIT");
         return;
     }
-    v = clamp(get(p, t) + e, PRM[p].min, PRM[p].max);
+    v = clamp(get(p, t) + e, p_min(p, t), p_max(p, t));
     if (is_deep(p))
         v = deep_fix(p, v, e);
     if (p >= P_LWAVE && p <= P_LDEPTH && v != get(p, t) && (p == P_LDEST || (p == P_LDEPTH && v == 0)))
@@ -428,9 +457,6 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
     case P_PATT:
         ask(P_LEN, t);                   /* each pattern has its own length */
         break;
-    case P_FXT: case P_MXT: case P_RVT: case P_DLT:
-        known[slot(p, t)][p + 1u] = known[slot(p, t)][p + 2u] = known[slot(p, t)][p + 3u] = 0;   /* other parameters now */
-        break;
     case P_USB:
         set.usb_host = (uint8_t)v;
         plat_usb_host(v);
@@ -440,10 +466,6 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
     case P_READ:
         set.readback = (uint8_t)v;
         read_start();
-        settings_save_soon();
-        break;
-    case P_FXBASE:
-        set.fx_base = (uint8_t)v;
         settings_save_soon();
         break;
     case P_VEL:
@@ -720,7 +742,6 @@ void app_init(void)
     }
     val[0][P_USB] = set.usb_host;
     val[0][P_READ] = set.readback;
-    val[0][P_FXBASE] = set.fx_base;
     val[0][P_GLOW] = set.glow;
     val[0][P_THEME] = set.theme;
     val[0][P_VEL] = set.vel_touch;
@@ -860,7 +881,16 @@ int app_expect(const char *what, int *got)
         *got = xl + 1;
     else if (!strcmp(what, "sec"))       /* its group of pages, from 1 */
         *got = SEC_OF(page_now(&n));
-    else if (!strcmp(what, "batt"))      /* the SEQTRAK's battery, -1: not read */
+    else if (what[0] == 'x' && strlen(what) == 7u) {            /* x304415: what the simulated SEQTRAK was last told at 30 44 15 */
+        uint32_t i, a = (uint32_t)strtoul(what + 1, 0, 16);
+        *got = -1;
+        for (i = 0; i < fk.n; i++)
+            if (fk.st[i].a == a)
+                *got = (int)fk.st[i].v;
+    } else if (!strcmp(what, "fxt")) {     /* the effect on screen: the two bytes of its type as one number, -1: not known */
+        uint32_t p = page_now(&n)->k[0];
+        *got = is_fx(p) && is_known(p, ui.trk) ? (int)fx_code((uint32_t)get(p, ui.trk)) : -1;
+    } else if (!strcmp(what, "batt"))      /* the SEQTRAK's battery, -1: not read */
         *got = bat.sq;
     else if (!strcmp(what, "battdir"))   /* 1: it charges, -1: it runs down */
         *got = bat.dir;

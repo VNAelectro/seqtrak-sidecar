@@ -7,14 +7,14 @@ expect linked 1
 expect_sysex F0 43 10 7F 1C 0C 00 00 0F 70 F7
 expect_sysex F0 43 10 7F 1C 0C 00 00 10 01 F7
 expect_sysex F0 43 30 7F 1C 0C 01 17 35 F7
-expect_sysex F0 43 30 7F 1C 0C 31 17 36 F7
+expect_sysex F0 43 30 7F 1C 0C 31 37 03 F7
 wait 3000
 sysex_out
-# the SEQTRAK answers: name, cutoff, CLAP's mute, effect 41 (SPX Chorus)
+# the SEQTRAK answers: name, cutoff, CLAP's mute, effect 03 20 (SPX Chorus)
 sysex F0 43 10 7F 1C 0C 01 17 35 00 57 61 72 6D 20 50 61 00 64 00 00 F7
-sysex F0 43 10 7F 1C 0C 31 17 36 54 F7
+sysex F0 43 10 7F 1C 0C 31 37 03 02 52 F7
 sysex F0 43 10 7F 1C 0C 30 52 29 7D F7
-sysex F0 43 10 7F 1C 0C 31 27 02 29 F7
+sysex F0 43 10 7F 1C 0C 31 27 00 03 20 F7
 wait 60
 expect k1 84
 expect m3 1
@@ -72,8 +72,14 @@ expect sub 0
 # HOME's four knobs, on the DX track: cutoff, effect, delay, reverb
 turn K1 1 300
 expect_out USB B9 4A 41
+# the effect: nothing before its type is known, then its first setting, at its own address (SPX Hall: Dry/Wet)
+sysex_out
 turn K2 1 300
-expect_out USB B9 6B 41
+expect_sysex F0 43 30 7F 1C 0C 31 29 00 F7
+sysex F0 43 10 7F 1C 0C 31 29 00 01 02 F7
+wait 60
+turn K2 1 300
+expect_sysex F0 43 10 7F 1C 0C 31 29 15 00 41 F7
 turn K3 1 300
 expect_out USB B9 5E 01
 turn K4 2 300
@@ -100,13 +106,16 @@ expect sub 0
 turn ALGO 1 200
 expect sub 1
 turn ALGO -2 200
-expect sub 4
+expect sub 5
 tap FX
 wait 40
 expect sub 0
+sysex F0 43 10 7F 1C 0C 31 27 00 03 20 F7
+wait 100
 sysex_out
-turn K1 1 300
-expect_sysex F0 43 10 7F 1C 0C 31 27 02 2A F7
+turn K1 1 200
+wait 500
+expect_sysex F0 43 10 7F 1C 0C 31 27 00 03 30 F7
 # outside HOME the keyboard plays the active track; the note ends on its own channel
 tap ENV
 wait 40

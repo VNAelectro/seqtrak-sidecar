@@ -51,9 +51,22 @@ static void text_mid(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, c
 {
     cv_text(x + (w - text_w(f, s)) / 2, y, f, s, c);
 }
+static uint32_t fx_count(uint32_t p)     /* how many effects go there */
+{
+    uint32_t i, n = 0;
+    for (i = 2; i < NFX; i++)
+        n += (FXL[i].slots & fx_bit(p)) != 0;
+    return n;
+}
 static float unit(uint32_t p, uint32_t t)              /* where a value sits, 0..1 */
 {
-    return (float)(get(p, t) - PRM[p].min) / (float)(PRM[p].max - PRM[p].min);
+    int32_t lo = p_min(p, t), w = p_max(p, t) - lo;
+    if (is_fx(p) && !fx_nth(p)) {        /* a type: its place among those that go there */
+        lo = 0;
+        w = (int32_t)fx_count(p);
+        return fx_bypassed(p) ? 0.0f : (float)fx_place(p, t) / (float)w;
+    }
+    return w > 0 ? (float)(get(p, t) - lo) / (float)w : 0.0f;
 }
 static uint32_t noise8(uint32_t i)
 {
@@ -337,15 +350,24 @@ static void g_bars(const page_t *pg, uint32_t t)
 static void g_fx(uint32_t p, uint32_t t)
 {
     const fx_t *f = fx_of(p, t);
-    int32_t i, a = get(p + 1u, t), b = get(p + 2u, t), c = get(p + 3u, t), y0 = GY + 88, py = 0;
+    int32_t i, a = fx_get7(p + 1u, t), b = fx_get7(p + 2u, t), c = fx_get7(p + 3u, t), y0 = GY + 88, py = 0;
     if (!is_known(p, t)) {
-        cv_text(GX, GY + 14, &FONT_M, "Unknown effect", TX);
+        cv_text(GX, GY + 14, &FONT_M, "Not read yet", TX);
         return;
     }
-    cv_text(GX, GY, &FONT_XS, N_CAT[f->cat], TX2);
+    if (get(p, t) > 1)
+        cv_text(GX, GY, &FONT_XS, N_CAT[f->cat], TX2);
+    if (fx_bypassed(p)) {
+        cv_text(GX + 224 - text_w(&FONT_XS, "SWITCHED OFF"), GY, &FONT_XS, "SWITCHED OFF", TX2);
+        cv_text(GX, GY + 14, &FONT_M, f->name, TX2);
+        cv_text(GX, GY + 50, &FONT_XS, "Turn KNOB1 right to switch it on", TX2);
+        return;
+    }
     cv_text(GX, GY + 14, &FONT_M, f->name, TX);
+    if (get(p, t) <= 1)
+        return;
     switch (f->cat) {
-    case C_FLT: g_filter(GX, 222, GY + 40, 50, 0.08f + (float)a / 150.0f, (float)b / 127.0f, f->name[0] == 'H'); break;
+    case C_FLT: g_filter(GX, 222, GY + 40, 50, 0.08f + (float)a / 150.0f, (float)b / 127.0f, f->p[2].fmt == FF_FILT && is_known(p + 3u, t) && get(p + 3u, t) == 3); break;
     case C_REV: case C_SRV:
         for (i = 0; i < 44; i++) {
             int32_t h = 2 + (int32_t)(36.0f * fm_exp2f(-(float)i / (5.0f + (float)(f->cat == C_SRV ? a : b) / 5.0f)) *
@@ -368,15 +390,6 @@ static void g_fx(uint32_t p, uint32_t t)
         dot(GX + x, y1);
         break;
     }
-    case C_DCK:
-        for (i = 0; i <= 224; i += 2) {
-            float u = (float)(i % 56) / 56.0f;
-            int32_t y = y0 - 38 + (int32_t)((float)a * 0.27f * fm_exp2f(-u * (2.0f + (float)(127 - c) * 0.06f)));
-            if (i)
-                thick(GX + i - 2, py, GX + i, y, MARK);
-            py = y;
-        }
-        break;
     case C_DST: case C_MOD:
         for (i = 0; i <= 224; i += 2) {
             float s = f->cat == C_DST ? (1.0f + (float)b / 32.0f) * fm_sinf((float)i * 0.084f)
@@ -1048,6 +1061,8 @@ static void draw(void)
         int_text((int32_t)of, x);
         text_cat(r, x);
         head(TRK[t].name, g, b, e, r, 0, 1);
+    } else if (pg->g == G_FXT && pg != &PG_FX[0]) {    /* not about the track: say so */
+        head("GLOBAL FX", "", "Shared by all the tracks", e, "", ui.sub, n);
     } else {
         head(TRK[t].name, r, b, e, pg != &PG_HOME[0] ? "" : is_known(P_FXT, t) ? fx_of(P_FXT, t)->name : "FX ?", ui.sub, n);   /* HOME: KNOB2's effect */
     }
@@ -1065,10 +1080,7 @@ static void draw(void)
     case G_SMP: g_smp(t); break;
     case G_PEG: g_peg(t); break;
     case G_BARS: g_bars(pg, t); break;
-    case G_FXT: g_fx(P_FXT, t); break;
-    case G_FXM: g_fx(P_MXT, t); break;
-    case G_FXR: g_fx(P_RVT, t); break;
-    case G_FXD: g_fx(P_DLT, t); break;
+    case G_FXT: g_fx(pg->k[0], t); break;
     case G_ARP: g_arp(t); break;
     case G_PAT: g_pat(t); break;
     case G_KEY: g_key(); break;
@@ -1105,9 +1117,12 @@ static void draw(void)
             cv_rect(x0 - 6, 6, 1, 52, RULE);
         if (p == P_NONE)
             continue;
-        if (pg->g == G_FXT || pg->g == G_FXM || pg->g == G_FXR || pg->g == G_FXD) {   /* this effect's own names */
-            if (i)
-                lab = is_known(pg->k[0], t) ? fx_of(pg->k[0], t)->p[i - 1u] : PRM[p].lab;
+        if (pg->g == G_FXT) {            /* this effect's own names */
+            if (i && is_known(pg->k[0], t)) {
+                if (!fx_set(p, t)->n)
+                    continue;
+                lab = fx_set(p, t)->lab;
+            }
         } else if (p == P_FX1) {
             lab = "Effect";
         }

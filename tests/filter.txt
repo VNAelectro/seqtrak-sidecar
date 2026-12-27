@@ -1,0 +1,44 @@
+# cutoff and resonance: the value a knob set stays, whatever the SEQTRAK answers in its own units (SIDECAR_FAKE_DEMO=1)
+wait 9000
+tap ENV
+wait 300
+expect k3 84
+expect k4 70
+# turned, then left alone through many readings, then one more click: no jump
+turn K3 9 200
+turn K4 -7 200
+wait 100
+expect k3 93
+expect k4 63
+wait 6000
+expect k3 93
+expect k4 63
+turn K3 1 200
+turn K4 -1 200
+wait 6000
+expect k3 94
+expect k4 62
+# the same on HOME, on another track, and back
+tap HOME
+wait 3000
+expect k1 94
+turn SELECT -7 100
+wait 3000
+turn K1 -4 200
+wait 5000
+expect k1 80
+turn SELECT 7 100
+wait 5000
+expect k1 94
+# the SEQTRAK's own knob: its CC, exact
+midi B7 4A 32
+wait 5000
+expect k1 50
+# only its SysEx: converted
+sysex F0 43 10 7F 1C 0C 31 37 03 01 00 F7
+wait 60
+expect k1 32
+# another sound: read again
+turn PRESET 1 60
+wait 4000
+expect unread 0

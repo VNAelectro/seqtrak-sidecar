@@ -28,8 +28,8 @@ static const track_t TRK[NT] = {
 enum { K_NONE, K_CC, K_SX, K_LOC };
 enum { F_GLOB = 1, F_PART = 2, F_PAD = 4, F_SIZE2 = 8, F_POINT = 16, F_DX = 32, F_OP = 64,
        F_ELM = 128 };                    /* one layer of a drum or synth sound: deep.c */
-enum { V_NUM, V_SIGN64, V_SIGN, V_PAN, V_PCT, V_ONOFF, V_MODE, V_QUANT, V_KEY, V_WAVE, V_DEST, V_SPEED, V_ARP, V_FXT, V_FXM,
-       V_FXR, V_FXD, V_SYNC, V_PLUS1, V_MEM, V_SCOPE,  V_USB, V_BPM, V_PMODE, V_THEME, V_VEL, V_ALERT, V_DXW, V_FBT, V_FQM,
+enum { V_NUM, V_SIGN64, V_SIGN, V_PAN, V_PCT, V_ONOFF, V_MODE, V_QUANT, V_KEY, V_WAVE, V_DEST, V_SPEED, V_ARP, V_FXT, V_FXP,
+       V_SYNC, V_PLUS1, V_MEM, V_SCOPE,  V_USB, V_BPM, V_PMODE, V_THEME, V_VEL, V_ALERT, V_DXW, V_FBT, V_FQM,
        V_NOTE, V_TENTH, V_TENTHS, V_KF, V_FREQ2, V_FREQ3, V_LDST, V_BOX };        /* then the lists of deep.h, from V_LISTS */
 typedef struct {
     const char *lab;
@@ -45,13 +45,14 @@ enum {
     P_DLW, P_DLS, P_DLD, P_DLP, P_PR1, P_PR2, P_PR3, P_PR4, P_PL1, P_PL2, P_PL3, P_PL4,
     P_OLV, P_OFB, P_OFT, P_OVS, P_OFM, P_OFC, P_OFF, P_OFD, P_ER1, P_ER2, P_ER3, P_ER4, P_EL1, P_EL2, P_EL3, P_EL4,
     P_START, P_END, P_LOOP, P_LLEN, P_SGATE, P_SPIT, P_SLEV, P_SATT, P_SDEC, P_PAL, P_PAT, P_PDL, P_PDT,
-    P_FXT, P_FX1, P_FX2, P_FX3, P_MXT, P_MX1, P_MX2, P_MX3, P_ME2, P_ME3, P_BY2, P_BY3,
-    P_RVT, P_RV1, P_RV2, P_RV3, P_DLT, P_DL1, P_DL2, P_DL3,
+    /* the effects, four by four in the order of the pages: the type, then its three main settings (fx.h) */
+    P_FXT, P_FX1, P_FX2, P_FX3, P_DLT, P_DL1, P_DL2, P_DL3, P_RVT, P_RV1, P_RV2, P_RV3,
+    P_MXT, P_MX1, P_MX2, P_MX3, P_M2T, P_M21, P_M22, P_M23, P_M3T, P_M31, P_M32, P_M33, P_MS1, P_MS2, P_MS3,
     P_ARP, P_AGATE, P_ASPEED, P_SUST, P_ASWING, P_AOCT, P_AVEL, P_AQS,
     P_PATT, P_LEN, P_SWING, P_QUANT, P_KEY, P_SCALE,
     P_PROJ, P_TEMPO, P_PVOL, P_PMODE, P_CLICK, P_SYNC, P_CLKOUT, P_CLKVOL, P_PADVEL,
     P_LWAVE, P_LDEST, P_LSPEED, P_LDEPTH, P_MEM, P_SCOPE, P_MORPH, P_RECALL,
-    P_USB, P_READ, P_FXBASE, P_GLOW, P_THEME, P_VEL, P_VFIX, P_ALERT,
+    P_USB, P_READ, P_GLOW, P_THEME, P_VEL, P_VFIX, P_ALERT,
     NP
 };
 #include "deep.h"                       /* the settings numbered after NP */
@@ -73,8 +74,10 @@ static const param_t PRM[NALL] = {
     [P_SOLO] = CC("Solo", 24, 0, 1, 0, V_ONOFF, 0),
     [P_ATT] = CC("Attack", 73, 0, 127, 64, V_NUM, 0x31102Cu),
     [P_DEC] = CC("Decay", 75, 0, 127, 64, V_NUM, 0x31102Du),
-    [P_CUT] = CC("Cutoff", 74, 0, 127, 64, V_NUM, 0x311036u),
-    [P_RES] = CC("Reso", 71, 0, 127, 64, V_NUM, 0x311037u),
+    /* the panel's FILTER and RESONANCE: not the sound's own filter (31 1p 36 and 37, which these leave at 64), but the LP-HP filter that
+     * every track has as its second insertion effect. Read back through filt_same, seqtrak.c */
+    [P_CUT] = {"Cutoff", K_CC, F_PART | F_SIZE2, V_NUM, 0, 127, 64, 0, 74, 0x313003u},
+    [P_RES] = {"Reso", K_CC, F_PART | F_SIZE2, V_NUM, 0, 127, 64, 0, 71, 0x313005u},
     [P_PITCH] = CC("Pitch", 25, 40, 88, 64, V_SIGN64, 0x31101Cu),
     [P_MODE] = CC("Voice", 26, 0, 2, 1, V_MODE, 0x311023u),
     [P_GLIDE] = CC("Glide", 65, 0, 1, 0, V_ONOFF, 0x31101Eu),
@@ -129,20 +132,22 @@ static const param_t PRM[NALL] = {
     [P_PAT] = SX("Atk time", 0x410A58u, F_PAD, 0, 127, 40, 0, V_NUM),
     [P_PDL] = SX("Dec level", 0x410A60u, F_PAD | F_SIZE2, -128, 127, 0, 128, V_SIGN),
     [P_PDT] = SX("Dec time", 0x410A59u, F_PAD, 0, 127, 64, 0, V_NUM),
-    /* effects: the template number, then the three sliders */
-    [P_FXT] = SX("Effect", 0x312002u, F_PART, 0, 64, 0, 0, V_FXT),
-    [P_FX1] = CC("Param 1", 107, 0, 127, 64, V_NUM, 0),
-    [P_FX2] = CC("Param 2", 108, 0, 127, 64, V_NUM, 0),
-    [P_FX3] = CC("Param 3", 109, 0, 127, 64, V_NUM, 0),
-    [P_MXT] = SX("Effect", 0x304302u, F_GLOB, 0, 64, 0, 0, V_FXM),
-    [P_MX1] = CCG("Param 1", 102), [P_MX2] = CCG("Param 2", 103), [P_MX3] = CCG("Param 3", 104),
-    [P_ME2] = CCG("Master 2", 105), [P_ME3] = CCG("Master 3", 106),
-    [P_BY2] = SX("Active 2", 0x304447u, F_GLOB, 0, 1, 1, 0, V_ONOFF),
-    [P_BY3] = SX("Active 3", 0x304547u, F_GLOB, 0, 1, 1, 0, V_ONOFF),
-    [P_RVT] = SX("Reverb", 0x304102u, F_GLOB, 0, 8, 0, 0, V_FXR),
-    [P_RV1] = CCG("Param 1", 110), [P_RV2] = CCG("Param 2", 111), [P_RV3] = CCG("Param 3", 112),
-    [P_DLT] = SX("Delay", 0x304202u, F_GLOB, 0, 8, 0, 0, V_FXD),
-    [P_DL1] = CCG("Param 1", 113), [P_DL2] = CCG("Param 2", 114), [P_DL3] = CCG("Param 3", 115),
+    /* the effects: addresses, ranges and names depend on the type loaded (fx.c) */
+    [P_FXT] = SX("Effect", 1, F_PART | F_SIZE2, 0, 127, 0, 0, V_FXT),
+    [P_FX1] = SX("Setting 1", 1, F_PART | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_FX2] = SX("Setting 2", 1, F_PART | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_FX3] = SX("Setting 3", 1, F_PART | F_SIZE2, 0, 16383, 64, 0, V_FXP),
+    [P_DLT] = SX("Effect", 1, F_GLOB | F_SIZE2, 0, 127, 0, 0, V_FXT),
+    [P_DL1] = SX("Setting 1", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_DL2] = SX("Setting 2", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_DL3] = SX("Setting 3", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP),
+    [P_RVT] = SX("Effect", 1, F_GLOB | F_SIZE2, 0, 127, 0, 0, V_FXT),
+    [P_RV1] = SX("Setting 1", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_RV2] = SX("Setting 2", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_RV3] = SX("Setting 3", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP),
+    [P_MXT] = SX("Effect", 1, F_GLOB | F_SIZE2, 0, 127, 0, 0, V_FXT),
+    [P_MX1] = SX("Setting 1", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_MX2] = SX("Setting 2", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_MX3] = SX("Setting 3", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP),
+    [P_M2T] = SX("Effect", 1, F_GLOB | F_SIZE2, 0, 127, 0, 0, V_FXT),
+    [P_M21] = SX("Setting 1", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_M22] = SX("Setting 2", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_M23] = SX("Setting 3", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP),
+    [P_M3T] = SX("Effect", 1, F_GLOB | F_SIZE2, 0, 127, 0, 0, V_FXT),
+    [P_M31] = SX("Setting 1", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_M32] = SX("Setting 2", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP), [P_M33] = SX("Setting 3", 1, F_GLOB | F_SIZE2, 0, 16383, 64, 0, V_FXP),
+    [P_MS1] = SX("Master FX1 on", 0x304347u, F_GLOB, 0, 1, 1, 0, V_ONOFF),
+    [P_MS2] = SX("Master FX2 on", 0x304447u, F_GLOB, 0, 1, 1, 0, V_ONOFF),
+    [P_MS3] = SX("Master FX3 on", 0x304547u, F_GLOB, 0, 1, 1, 0, V_ONOFF),
     /* arpeggio: the type goes through the template number (0 = Off), without CC 27's ambiguity */
     [P_ARP] = SX("Type", 0x315000u, F_PART, 0, 15, 0, 0, V_ARP),
     [P_AGATE] = CC("Gate", 28, 0, 127, 64, V_NUM, 0),
@@ -180,7 +185,6 @@ static const param_t PRM[NALL] = {
     [P_RECALL] = LOC("Recall", F_GLOB, 0, 1, 0, V_ONOFF),
     [P_USB] = LOC("USB", F_GLOB, 0, 1, 0, V_USB),
     [P_READ] = LOC("Readback", F_GLOB, 0, 1, 1, V_ONOFF),
-    [P_FXBASE] = LOC("FX base", F_GLOB, 0, 1, 1, V_NUM),
     [P_GLOW] = LOC("Glow", F_GLOB, 0, 2, 1, V_NUM),
     [P_THEME] = LOC("Theme", F_GLOB, 0, 1, 0, V_THEME),
     [P_VEL] = LOC("Velocity", F_GLOB, 0, 1, 0, V_VEL),
@@ -190,7 +194,7 @@ static const param_t PRM[NALL] = {
 };
 
 /* ---- the pages: title, drawing, KNOB1 to KNOB4 */
-enum { G_TRACKS, G_MIX, G_EQ, G_ENV, G_DRUM, G_LFO, G_VOICE, G_FM, G_SMP, G_PEG, G_BARS, G_FXT, G_FXM, G_FXR, G_FXD, G_ARP, G_NOARP,
+enum { G_TRACKS, G_MIX, G_EQ, G_ENV, G_DRUM, G_LFO, G_VOICE, G_FM, G_SMP, G_PEG, G_BARS, G_FXT, G_ARP, G_NOARP,
        G_PAT, G_KEY, G_BPM, G_SNAP, G_THEME, G_VEL, G_BATT, G_DLFO, G_OP, G_PENV, G_OPEG, G_COPY,
        G_XADSR, G_XAR, G_XFADSR, G_XFILT, G_XLFO, G_XUSER, G_XLAYER, G_XZONE, G_XAEG, G_XASCL, G_XPEG, G_XLFILT, G_XFEG, G_XFSCL, G_XLLFO };
 typedef struct { const char *title; uint8_t g; uint16_t k[5]; } page_t;
@@ -216,11 +220,12 @@ static const page_t PG_DX[] = {{"FM engine", G_FM, {P_ALGO, P_MODL, P_MODF, P_FB
 static const page_t PG_SMP[] = {{"Sample", G_SMP, {P_START, P_END, P_LOOP, P_LLEN}},
                                 {"Sample sound", G_BARS, {P_SPIT, P_SLEV, P_SATT, P_SDEC}},
                                 {"Pitch envelope", G_PEG, {P_PAL, P_PAT, P_PDL, P_PDT}}};
-static const page_t PG_FX[] = {{"Track effect", G_FXT, {P_FXT, P_FX1, P_FX2, P_FX3}},
-                               {"Master 1", G_FXM, {P_MXT, P_MX1, P_MX2, P_MX3}},
-                               {"Master 2 and 3", G_BARS, {P_ME2, P_ME3, P_BY2, P_BY3}},
-                               {"Send reverb", G_FXR, {P_RVT, P_RV1, P_RV2, P_RV3}},
-                               {"Send delay", G_FXD, {P_DLT, P_DL1, P_DL2, P_DL3}}};
+static const page_t PG_FX[] = {{"Track effect", G_FXT, {P_FXT, P_FX1, P_FX2, P_FX3}},              /* fx_slot: this order */
+                               {"Send delay", G_FXT, {P_DLT, P_DL1, P_DL2, P_DL3}},
+                               {"Send reverb", G_FXT, {P_RVT, P_RV1, P_RV2, P_RV3}},
+                               {"Master FX1", G_FXT, {P_MXT, P_MX1, P_MX2, P_MX3}},
+                               {"Master FX2", G_FXT, {P_M2T, P_M21, P_M22, P_M23}},
+                               {"Master FX3", G_FXT, {P_M3T, P_M31, P_M32, P_M33}}};
 static const page_t PG_ARP[] = {{"Arpeggio", G_ARP, {P_ARP, P_AGATE, P_ASPEED, P_SUST}},
                                 {"Arpeggio, feel", G_ARP, {P_ASWING, P_AOCT, P_AVEL, P_AQS}}};
 static const page_t PG_NOARP[] = {{"Arpeggio", G_NOARP, {P_NONE, P_NONE, P_NONE, P_NONE}}};
@@ -230,7 +235,7 @@ static const page_t PG_SEQD[] = {{"Pattern", G_PAT, {P_PATT, P_LEN, P_SWING, P_Q
                                  {"Key and scale", G_KEY, {P_KEY, P_SCALE, P_NONE, P_CLICK}}};
 static const page_t PG_GLO[] = {{"Project", G_BPM, {P_PROJ, P_TEMPO, P_PVOL, P_PMODE}},
                                 {"System", G_BARS, {P_SYNC, P_CLKOUT, P_CLKVOL, P_PADVEL}},
-                                {"Connection", G_BARS, {P_USB, P_READ, P_FXBASE, P_NONE}},
+                                {"Connection", G_BARS, {P_USB, P_READ, P_NONE, P_NONE}},
                                 {"Display", G_THEME, {P_THEME, P_GLOW, P_NONE, P_NONE}},
                                 {"Key velocity", G_VEL, {P_VEL, P_VFIX, P_NONE, P_NONE}},
                                 {"Batteries", G_BATT, {P_ALERT, P_NONE, P_NONE, P_NONE}}};
@@ -287,62 +292,11 @@ static const char *const N_ONOFF[] = {"Off", "On"}, *const N_MODE[] = {"Mono", "
 static const uint8_t LFO_DEST[] = {P_CUT, P_RES, P_PAN, P_VOL, P_REV, P_DLY};
 static const float LFO_BEATS[] = {16.0f, 8.0f, 4.0f, 2.0f, 1.0f, 0.5f, 0.25f};
 
-/* the effects: family, name, and what the three sliders set */
-enum { C_FLT, C_REV, C_DLY, C_CMP, C_DST, C_MOD, C_DCK, C_OTH, C_SRV, C_SDL };
-static const char *const N_CAT[] = {"FILTER", "REVERB", "DELAY", "COMPRESSOR", "DISTORTION", "MODULATION", "DUCKER", "OTHER",
-                                    "SEND REVERB", "SEND DELAY"};
-typedef struct { uint8_t cat; const char *name, *p[3]; } fx_t;
-#define FLT "Cutoff", "Reso", "Level"
-#define RVB "Dry/Wet", "Time", "LPF"
-#define DLX "Dry/Wet", "Time", "Feedback"
-#define PPX "Dry/Wet", "Time", "Feedback"
-#define CPX "Ratio", "Thresh.", "Gain"
-#define DKX "Sidechain", "Attack", "Release"
-#define ODX "Dry/Wet", "Drive", "LPF"
-#define FX_HEAD                                                                                                                \
-    {C_FLT, "LPF no reso", {FLT}}, {C_FLT, "LPF low reso", {FLT}}, {C_FLT, "LPF mid reso", {FLT}},                        \
-    {C_FLT, "LPF high reso", {FLT}}, {C_FLT, "HPF no reso", {FLT}}, {C_FLT, "HPF low reso", {FLT}},                       \
-    {C_FLT, "HPF mid reso", {FLT}}, {C_FLT, "HPF high reso", {FLT}}, {C_REV, "Small Room 1", {RVB}},                         \
-    {C_REV, "Small Room 2", {RVB}}, {C_REV, "Mid Room", {RVB}}, {C_REV, "Small Hall", {RVB}}, {C_REV, "Mid Hall", {RVB}},      \
-    {C_REV, "Stage", {RVB}}, {C_REV, "Gated Reverb", {"Dry/Wet", "Size", "LPF"}},                                            \
-    {C_REV, "Reverse Reverb", {"Dry/Wet", "Size", "LPF"}}, {C_DLY, "Tempo 4th", {DLX}}, {C_DLY, "Ping Pong 4th", {PPX}},     \
-    {C_DLY, "Tempo 8th Dot", {DLX}}, {C_DLY, "Tempo 8th", {DLX}}, {C_DLY, "Ping Pong 8th", {PPX}},                             \
-    {C_DLY, "Tempo 16th", {DLX}}, {C_DLY, "Analog Modern", {DLX}}, {C_DLY, "Analog Retro", {DLX}},                             \
-    {C_CMP, "Comp 1", {CPX}}, {C_CMP, "Comp 2", {CPX}}, {C_CMP, "Comp 3", {CPX}}, {C_CMP, "Comp 4", {CPX}},                    \
-    {C_CMP, "Comp 5", {CPX}}, {C_CMP, "Comp 6", {CPX}}, {C_CMP, "Comp 7", {CPX}}, {C_CMP, "Comp 8", {CPX}}
-#define FX_TAIL(third)                                                                                                         \
-    {C_DST, "Bit Crusher", {"Freq.", "Bits", "Dry/Wet"}}, {C_DST, "Dig. Turntable", {"Noise", "Clicks", "Dry"}},            \
-    {C_MOD, "SPX Chorus", {"Dry/Wet", "Speed", "Depth"}}, {C_MOD, "Tempo Flanger", {"Dry/Wet", "Speed", "Depth"}},   \
-    {C_MOD, "Tempo Phaser", {"Depth", "Speed", "Feedback"}}, {C_MOD, "Ens. Detune", {"Dry/Wet", "Detune", "Spread"}},     \
-    {C_MOD, "Auto Pan", {"Depth", "Speed", "Wave"}}, {C_MOD, "Tremolo", {"AM", "Speed", "PM"}},                         \
-    {C_MOD, "VCM Auto Wah", {"Speed", "Reso", "Output"}}, {C_MOD, "Ring Mod", {"Dry/Wet", "Freq.", "LFO"}},              \
-    {C_DCK, "Ducker 1", {DKX}}, {C_DCK, "Ducker 2", {DKX}}, {C_DCK, "Ducker 3", {DKX}}, {C_DCK, "Ducker 4", {DKX}},            \
-    {C_DCK, "Ducker 5", {DKX}}, {C_DCK, "Ducker 6", {DKX}}, {C_DCK, "Ducker 7", {DKX}}, {C_DCK, "Ducker 8", {DKX}},            \
-    {C_OTH, "Beat Repeat", {"Repeat", "Gate", third}}, {C_OTH, "Talking Mod", {"Vowel", "Speed", "Drive"}},                \
-    {C_OTH, "Rotary Slow", {"Speed", "Balance", "Mic"}}, {C_OTH, "Rotary Fast", {"Speed", "Balance", "Mod"}},            \
-    {C_OTH, "Harm. Enhancer", {"Mix", "Drive", "HPF"}}, {C_OTH, "Auto Synth", {"Mod", "AM", "Delay"}},                         \
-    {C_OTH, "Slice", {"Dry/Wet", "Gate", "Division"}}, {C_OTH, "Vinyl Break", {"Break", "Speed", "Param 3"}}
-static const fx_t FX_T[64] = {
-    FX_HEAD,
-    {C_DST, "Wave Folder Sat", {"Dry/Wet", "Fold", "Param 3"}}, {C_DST, "Amp Sim 2 A", {ODX}}, {C_DST, "Amp Sim 2 B", {ODX}},
-    {C_DST, "Jazz Combo", {"Dist.", "Depth", "Treble"}}, {C_DST, "Amp Sim 1", {"Dry/Wet", "Drive", "Presence"}},
-    {C_DST, "Small Stereo", {"Drive", "Tone", "Presence"}},
-    FX_TAIL("Freeze")};
-static const fx_t FX_M[64] = {
-    FX_HEAD,
-    {C_DST, "Wave Folder Sat", {"Dry/Wet", "Fold", "Param 3"}}, {C_DST, "Comp Distortion", {ODX}},
-    {C_DST, "Wave Folder", {"Dry/Wet", "Fold", "Param 3"}}, {C_DST, "Amp Sim 2 A", {ODX}},
-    {C_DST, "Amp Sim 1", {"Dry/Wet", "Drive", "Presence"}}, {C_DST, "Amp Sim 2 B", {ODX}},
-    FX_TAIL("Play")};
-#define RHD "Time", "Size", "Damp"
-#define RR3 "Time", "Diffusion", "LPF"
-#define DTP "Time", "Feedback", "Damp"
-#define DAN "Time", "Feedback", "Input"
-static const fx_t FX_R[8] = {{C_SRV, "HD Room", {RHD}}, {C_SRV, "R3 Room", {RR3}}, {C_SRV, "R3 Hall", {RR3}},
-                             {C_SRV, "HD Hall", {RHD}}, {C_SRV, "R3 Plate", {RR3}}, {C_SRV, "HD Plate", {"Time", "Plate", "Damp"}},
-                             {C_SRV, "SPX Stage", {RR3}}, {C_SRV, "REV-X Hall", {"Time", "Size", "LPF"}}};
-static const fx_t FX_D[8] = {{C_SDL, "Tempo 4th", {DTP}}, {C_SDL, "Ping Pong 4th", {"L > R", "R > L", "Damp"}},
-                             {C_SDL, "Tempo 8th Dot", {DTP}}, {C_SDL, "Tempo 8th", {DTP}},
-                             {C_SDL, "Ping Pong 8th", {"L > R", "R > L", "Damp"}}, {C_SDL, "Tempo 16th", {DTP}},
-                             {C_SDL, "Analog Modern", {DAN}}, {C_SDL, "Analog Retro", {DAN}}};
-static const fx_t FX_BASIC = {C_OTH, "Basic", {"Param 1", "Param 2", "Param 3"}};
+/* the effects (fx.h, generated): family, name, and their three main settings */
+enum { C_FLT, C_REV, C_DLY, C_CMP, C_DST, C_MOD, C_OTH, C_SRV, C_SDL };
+static const char *const N_CAT[] = {"FILTER", "REVERB", "DELAY", "COMPRESSOR", "DISTORTION", "MODULATION", "OTHER", "REVERB", "DELAY"};
+enum { S_TRK = 1, S_DLY = 2, S_REV = 4, S_M1 = 8, S_M23 = 16 };          /* where an effect may be used */
+enum { FF_OFS, FF_HALF, FF_PCT, FF_WET, FF_HZ, FF_SEC, FF_SEC2, FF_LFO, FF_BEAT, FF_MS10, FF_ONOFF, FF_ROT, FF_VOWEL, FF_FILT, FF_BRK };
+typedef struct { const char *lab; uint8_t n, n2, fmt; int16_t off, lo, hi; } fxp_t;       /* n: its number in the block, 0: none */
+typedef struct { const char *name; uint8_t msb, lsb, cat, slots; fxp_t p[3]; } fx_t;
+#include "fx.h"

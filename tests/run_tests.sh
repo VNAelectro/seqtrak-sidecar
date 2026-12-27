@@ -23,4 +23,8 @@ bat() {
 bat battery 24,60 580 SIDECAR_FAKE=10
 bat battery_charge 60,-60 540 SIDECAR_FAKE=0
 bat battery_low 0 520 SIDECAR_NONE=1
+for s in fx filter; do
+    mkdir -p app/build/tests/$s
+    if SIDECAR_FAKE=0 SIDECAR_FAKE_DEMO=1 FM1B_FLASH= $H tests/$s.txt app/build/tests/$s > app/build/tests/$s.log 2>&1; then echo "ok    $s"; else echo "FAIL  $s"; grep -i fail app/build/tests/$s.log | head -20; F=1; fi
+done
 exit $F

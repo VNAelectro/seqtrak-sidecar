@@ -21,11 +21,12 @@ SEQTRAK Sidecar
 │  ├─ Mixer                   Volume · Pan · Reverb · Delay
 │  └─ Equalizer               EQ low · EQ high · Mute · Solo
 ├─ FX
-│  ├─ Track effect            Effect · slider 1 · slider 2 · slider 3
-│  ├─ Master 1                Effect · slider 1 · slider 2 · slider 3
-│  ├─ Master 2 and 3          Master 2 · Master 3 · Active 2 · Active 3
-│  ├─ Send reverb             Reverb · slider 1 · slider 2 · slider 3
-│  └─ Send delay              Delay · slider 1 · slider 2 · slider 3
+│  ├─ Track effect            Effect · setting 1 · setting 2 · setting 3
+│  ├─ Send delay              Effect · setting 1 · setting 2 · setting 3
+│  ├─ Send reverb             Effect · setting 1 · setting 2 · setting 3
+│  ├─ Master FX1              Effect · setting 1 · setting 2 · setting 3
+│  ├─ Master FX2              Effect · setting 1 · setting 2 · setting 3
+│  └─ Master FX3              Effect · setting 1 · setting 2 · setting 3
 ├─ ENV
 │  └─ Envelope + filter       Attack · Decay · Cutoff · Reso
 ├─ LFO
@@ -76,7 +77,7 @@ SEQTRAK Sidecar
 ├─ GLO
 │  ├─ Project                 Project · Tempo · Proj vol · Patterns
 │  ├─ System                  Sync · Clock out · Click vol · Pad vel.
-│  ├─ Connection              USB · Readback · FX base
+│  ├─ Connection              USB · Readback
 │  ├─ Display                 Theme · Glow
 │  ├─ Key velocity            Velocity · Level
 │  └─ Batteries               Alert at
@@ -112,17 +113,21 @@ On Keyboard, the keys play the active track. On Mix & mute, the black keys mute 
 
 ## FX: the effects
 
-![The five effect pages](images/menus/fx.png)
+![The six effect pages](images/menus/fx.png)
 
 | Page | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
 | --- | --- | --- | --- | --- |
-| **Track effect** | Effect | slider 1 * | slider 2 * | slider 3 * |
-| **Master 1** | Effect | slider 1 * | slider 2 * | slider 3 * |
-| **Master 2 and 3** | Master 2 | Master 3 | Active 2 | Active 3 |
-| **Send reverb** | Reverb | slider 1 * | slider 2 * | slider 3 * |
-| **Send delay** | Delay | slider 1 * | slider 2 * | slider 3 * |
+| **Track effect** | Effect | setting 1 * | setting 2 * | setting 3 * |
+| **Send delay** | Effect | setting 1 * | setting 2 * | setting 3 * |
+| **Send reverb** | Effect | setting 1 * | setting 2 * | setting 3 * |
+| **Master FX1** | Effect | setting 1 * | setting 2 * | setting 3 * |
+| **Master FX2** | Effect | setting 1 * | setting 2 * | setting 3 * |
+| **Master FX3** | Effect | setting 1 * | setting 2 * | setting 3 * |
 
-\* Three settings that depend on the effect: their real names are on screen (Dry/Wet, Time, Feedback...).
+\* The three main settings of the effect chosen: their names are on screen (Dry/Wet, Time, Feedback...).
+
+Track effect belongs to the active track. The five others are **global**: the whole project shares them, and the top bar says so.
+[More about the effects](MANUAL.md#effects).
 
 ## ENV and LFO
 
@@ -375,7 +380,7 @@ No Octave on the drum tracks and the SAMPLER.
 | --- | --- | --- | --- | --- |
 | **Project** | Project | Tempo | Proj vol | Patterns |
 | **System** | Sync | Clock out | Click vol | Pad vel. |
-| **Connection** | USB | Readback | FX base |  |
+| **Connection** | USB | Readback |  |  |
 | **Display** | Theme | Glow |  |  |
 | **Key velocity** | Velocity | Level |  |  |
 | **Batteries** | Alert at |  |  |  |

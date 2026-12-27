@@ -2,6 +2,7 @@
 /* The simulator only: a SEQTRAK that answers, slowly and with losses, to test the reading. SIDECAR_FAKE=LOSS in the environment
  * (0 to 90, in percent, of the questions, the answers and the changes) turns it on. Its values are arbitrary. */
 #include <stdio.h>
+#include <strings.h>
 #include <stdlib.h>
 #define FK_N 4096u
 static struct {
@@ -46,36 +47,45 @@ static int32_t fk_value(uint32_t p, uint32_t t, uint32_t a)   /* what the SEQTRA
     uint32_t i, h = a * 2654435761u + fk.salt[t] * 977u + fk.proj * 7919u;
     for (i = 0; i < fk.n; i++)
         if (fk.st[i].a == a)
-            return fk.st[i].v;
+            return is_fx(p) ? clamp(fk.st[i].v, p_min(p, t), p_max(p, t)) : fk.st[i].v;
     h ^= h >> 15;
+    if (is_fx(p) && !fx_nth(p)) {        /* an effect: one that this block takes */
+        static const char *const D[6] = {"Spx Chorus", "Tempo Cross Delay", "R3 Hall", "SPX Hall", "Filter", "Beat Repeat"};
+        if (!fk_demo())
+            for (i = 2u + h % (NFX - 2u); !(FXL[i].slots & fx_bit(p)); i = i + 1u < NFX ? i + 1u : 2u) {}
+        else
+            for (i = 2; i < NFX - 1u && !((FXL[i].slots & fx_bit(p)) && !strcasecmp(FXL[i].name, D[fx_slot(p)])); i++) {}
+        return (int32_t)i;
+    }
     if (fk_demo()) {                     /* the documentation's pictures (tools/gen_docs.py): a plausible project */
         static const uint8_t VOL[NT] = {118, 100, 88, 78, 70, 90, 66, 110, 86, 98, 104}, PAN[NT] = {64, 64, 50, 78, 80, 34, 100, 64, 46, 78, 64};
-        int32_t lo = PRM[p].min, w = PRM[p].max - lo;
+        int32_t lo = p_min(p, t), w = p_max(p, t) - lo;
         switch (p) {
         case P_VOL: return VOL[t];
         case P_PAN: return PAN[t];
         case P_MUTE: return t == 2u || t == 5u;
         case P_PATT: return (int32_t)(t % 3u);
         case P_LEN: return t == 7u ? 32 : 16;
-        case P_FXT: return t == 7u ? 41 : t == 9u ? 20 : 26;
-        case P_MXT: return 25;
-        case P_RVT: return 2;
-        case P_DLT: return 3;
+        case P_MS1: case P_MS2: case P_MS3: return 1;
+        case P_M23: return 3;            /* a high-pass filter */
+        case P_M31: return 1;
         case P_ARP: return t == 7u ? 2 : 0;
         case P_TEMPO: return 120;
         case P_PVOL: return 110;
         case P_ALGO: return 7;
         case P_PMODE: case X_ON: return 1;
         case P_START: return 0;
-        case P_CUT: return 84;
-        case P_RES: return 70;
+        case P_CUT: return 338;          /* its own units: 84 and 70 on screen */
+        case P_RES: return 27;
         case P_EQL: return 74;
         case P_EQH: return 57;
         default: break;
         }
-        return w >= 90 && !fk_keep(p) ? lo + w / 5 + (int32_t)(h % (uint32_t)(w * 3 / 5)) : PRM[p].def;
+        return w >= 90 && !fk_keep(p) ? lo + w / 5 + (int32_t)(h % (uint32_t)(w * 3 / 5)) : is_fx(p) ? lo + w * 2 / 5 : PRM[p].def;
     }
-    return PRM[p].min + (int32_t)(h % (uint32_t)(PRM[p].max - PRM[p].min + 1));
+    if (p == P_CUT)
+        return (int32_t)(h % 513u);
+    return p_min(p, t) + (int32_t)(h % (uint32_t)(p_max(p, t) - p_min(p, t) + 1));
 }
 static void fk_store(uint32_t a, int32_t v)
 {
@@ -129,8 +139,17 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
     if (f[2] == 0x10) {                  /* a change */
         if (a == 0x000010u)
             fk.gate = f[9];
-        if ((p = fk_find(a, &t)) != 0)
+        if ((p = fk_find(a, &t)) != 0 && is_fx(p) && !fx_nth(p)) {       /* another effect, its settings as it has them */
+            uint32_t j, k = 0, x = fx_find(p, (uint32_t)f[9] << 7 | f[10]);
+            for (j = 0; j < fk.n; j++)
+                if ((fk.st[j].a ^ a) > 0x3Fu)
+                    fk.st[k++] = fk.st[j];
+            fk.n = k;
+            fk_store(a, (int32_t)x);
+        } else if (p)
             fk_store(a, (n >= 12u && (PRM[p].fl & F_SIZE2) ? (p == X_DETU ? f[9] << 4 | f[10] : f[9] << 7 | f[10]) : f[9]) - PRM[p].bias);
+        else if (n >= 12u && ((a >> 8) & 0x7Fu) >= 0x20u && (a & 0x7Fu) < 0x40u)
+            fk_store(a, f[9] << 7 | f[10]);              /* an effect's setting that no page shows */
         return;
     }
     if (!fk.gate)
@@ -174,6 +193,8 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
     if ((p = fk_find(a, &t)) == 0)
         return;
     v = fk_value(p, t, a) + PRM[p].bias;
+    if (is_fx(p) && !fx_nth(p))
+        v = (int32_t)fx_code((uint32_t)v);
     if (PRM[p].fl & F_POINT) {
         d[1] = (uint8_t)(p == P_END ? 9 : p == P_LLEN ? 4 : 1);
         fk_reply(a, d, 4);
@@ -195,7 +216,8 @@ static void fk_midi(uint32_t st, uint32_t d1, uint32_t d2)
     if ((st & 0xF0u) == 0xB0u && t < NT)
         for (p = 1; p < NP; p++)
             if (PRM[p].kind == K_CC && PRM[p].a == d1 && PRM[p].rb && applies(p, t))
-                fk_store(prm_addr(p, t, PRM[p].rb), p == P_MUTE ? d2 >= 64u : (int32_t)d2);
+                fk_store(prm_addr(p, t, PRM[p].rb), p == P_MUTE ? d2 >= 64u : p == P_CUT ? (int32_t)(d2 * 512u / 127u) : (int32_t)d2);
+                /* the filter: on purpose not the way seqtrak.c supposes, since the real one is not known */
     if ((st & 0xF0u) == 0xC0u && msb[t] == 64u) {
         fk.proj = d1;
         fk_clear(0, 1);
@@ -205,7 +227,7 @@ static void fk_midi(uint32_t st, uint32_t d1, uint32_t d2)
 static void fk_run(void)                 /* one answer per pass, as fm1-base gives them */
 {
     uint32_t t;
-    const char *e = getenv("SIDECAR_FAKE_SCRIPT");     /* "panel": at 32 s, someone uses the SEQTRAK's own panel */
+    const char *e = getenv("SIDECAR_FAKE_SCRIPT");     /* "panel": at 36 s, someone uses the SEQTRAK's own panel */
     static int done;
     for (t = 0; t < NT; t++)
         if (fk.load_at[t] && (int32_t)(plat_ms() - fk.load_at[t]) >= 0) {
@@ -213,7 +235,7 @@ static void fk_run(void)                 /* one answer per pass, as fm1-base giv
             fk.salt[t]++;
             fk_clear(t, 0);
         }
-    if (e && !done && plat_ms() > 32000u) {
+    if (e && !done && plat_ms() > 36000u) {
         done = 1;
         fk.proj = 4;                     /* another project, without a word */
         fk_clear(0, 1);
@@ -238,7 +260,7 @@ static int fk_count(int wrong)           /* settings not read (0), or not what t
                     printf("  unread: %s %s, asks left %u\n", TRK[t].name, PRM[p].lab, rq[t][p]);
                 continue;
             }
-            if (!wrong || (PRM[p].fl & F_POINT))
+            if (!wrong || (PRM[p].fl & F_POINT) || is_filt(p))
                 continue;
             v = fk_value(p, t, prm_addr(p, t, PRM[p].rb));
             if (v != get(p, t)) {

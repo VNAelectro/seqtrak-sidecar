@@ -54,6 +54,7 @@ loses up to a quarter of the messages. GitHub runs all of them on every push (`t
 | `app/seqtrak.c` | CC, SysEx |
 | `app/read.c` | reading the values, again when one is lost |
 | `app/fake.c` | the simulator only: a SEQTRAK that answers, with losses |
+| `app/fx.h`, `app/fx.c` | the effects: the list, written by `tools/gen_fx.py`, and how they are read and changed |
 | `app/screen.c` | the screens; the two themes are `THEMES`, at the top |
 | `app/activity.c` | the activity bars |
 | `app/family.c` | the sound families, and OCT |
@@ -69,5 +70,5 @@ loses up to a quarter of the messages. GitHub runs all of them on every push (`t
 `docs/MENUS.md` and every picture in `docs/images` (but the drawings of the cable and of the controls) are made by `tools/gen_docs.py`, in the
 simulator: run it after changing a page.
 
-`app/deep.h` and `app/logo.h` are generated. `tools/gen_deep.py` needs the table `data/eq-frequency-tables.csv` of
+`app/deep.h`, `app/fx.h` and `app/logo.h` are generated. `tools/gen_fx.py` needs the `data` folder of seqtrak-docs. `tools/gen_deep.py` needs the table `data/eq-frequency-tables.csv` of
 [seqtrak-docs](https://github.com/jaeggerr/seqtrak-docs).

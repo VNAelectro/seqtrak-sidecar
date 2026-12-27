@@ -1,6 +1,6 @@
 # SEQTRAK Sidecar: the manual
 
-For version 0.12.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
+For version 0.13.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
 
 - [Connecting](#connecting)
 - [If the two get out of step](#if-the-two-get-out-of-step)
@@ -10,6 +10,7 @@ For version 0.12.0. [Back to the introduction](../README.md) · **[Every menu, w
 - [Light or dark](#light-or-dark)
 - [Sound families](#sound-families)
 - [How hard the keys play](#how-hard-the-keys-play)
+- [Effects](#effects)
 - [Editing the seven samples](#editing-the-seven-samples)
 - [Editing a drum or synth sound](#editing-a-drum-or-synth-sound)
 - [Editing the DX sound](#editing-the-dx-sound)
@@ -99,7 +100,7 @@ started on the SEQTRAK is not seen.
 track. It is separate from OCT− / OCT+.
 
 `--` instead of a value means the SEQTRAK has not given it. The first click then starts from a middle value, and the
-sound can jump. That is always the case for the effect sliders, solo, the arpeggio gate and the SAMPLER's EQ.
+sound can jump. That is always the case for solo, the arpeggio gate and the SAMPLER's EQ.
 
 ## The two batteries
 
@@ -175,6 +176,29 @@ contact means a louder note. The seven keys at the right
 (C#5 to G5) are read in another, coarser way, so do not expect a fine control. Each of the other twenty keys learns your light
 and firm presses over its first 16 or so. That is saved with the settings, and at most every five minutes otherwise, never
 while the SEQTRAK plays.
+
+## Effects
+
+![The six effect pages](images/menus/fx.png)
+
+| Page | What it is |
+| --- | --- |
+| Track effect | the active track's own effect |
+| Send delay, Send reverb | the two effects every track can send to. How much each track sends is on HOME and SEL |
+| Master FX1, FX2, FX3 | three effects on the whole mix |
+
+The last five are **global**: the top bar says GLOBAL FX instead of the track's name, and SELECT changes nothing there.
+
+On each page, KNOB1 chooses the effect and the three others set its main settings, the ones Yamaha puts on the SEQTRAK's sliders.
+The name comes from the effect loaded on the SEQTRAK, and the values are the real ones, read from it.
+
+- **Only what fits is offered.** Master FX1 takes nearly every effect. Master FX2 and FX3 take ten: the SEQTRAK allows no others there.
+- **Choosing an effect loads it with the SEQTRAK's own starting values.** While KNOB1 turns, only the one you stop on is sent.
+- **Off.** Left of the first one, a master effect switches off, and KNOB1 to the right switches it on again as it was. The track effect
+  and the sends have "No effect" instead.
+- **Filter**: KNOB4 chooses low-pass, high-pass or band-pass. Turning its cutoff also sets Dry/Wet to fully wet, or you would hear nothing.
+- The list is by effect, not by the SEQTRAK's presets: one "Compressor Down" instead of eight settings and eight duckers. The
+  ducker's side chain is not set here: choose that one on the SEQTRAK.
 
 ## Editing the seven samples
 
@@ -296,9 +320,11 @@ Not everything here has been checked on real hardware. If one of these happens, 
 
 | Point | Where to fix it |
 | --- | --- |
-| The effect name on screen is one off | GLO, Connection, FX base: 0 or 1 |
-| Turning Effect changes the number but not the sound | writing the template is not enough: `P_FXT` and the ones after it, `app/map.h` |
+| Turning Effect changes the name but not the sound | the type is written alone, the settings follow when read: `app/fx.c` |
+| An effect's setting does nothing, or another one moves | its number in `app/fx.h`, from Yamaha's Data List |
+| "Unknown effect" | a type missing from `app/fx.h`, or not listed for that place |
 | PRESETS opens the wrong sound | the `snd0`, `snd1` ranges of `TRK`, `app/map.h` (inferred from the sound numbering) |
+| Cutoff or Reso, moved on the SEQTRAK, shows a slightly different value | its own units are converted by a guess: `filt_conv`, `app/seqtrak.c`. A value set here is never changed |
 | Attack, decay or delay read back wrong | `prm_addr`, `app/seqtrak.c`, and the last field of the `CC(...)` entries in `map.h` |
 | OCT starts from the wrong family after power-on | the family read from the SEQTRAK, `fam_sysex`, `app/family.c` |
 | DX: a knob on pages 3 to 9 changes the number but not the sound | the addresses `48 09 xx` and `49 o9 xx`, `app/map.h` |
