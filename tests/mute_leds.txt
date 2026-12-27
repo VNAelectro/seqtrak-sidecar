@@ -1,4 +1,4 @@
-# Mix & mute: a muted track's black key keeps a faint light, all through its blink (in leds: # lit, + faint, . off)
+# Mute & FX: a muted track's black key keeps a faint light, all through its blink (in leds: # lit, + faint, . off)
 wait 5500
 tap HOME
 wait 60

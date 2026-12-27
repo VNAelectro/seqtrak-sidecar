@@ -1,0 +1,20 @@
+# the SEQTRAK refuses the change of type: it plays (SIDECAR_FAKE_RETYPE=2)
+wait 14000
+turn SELECT -7 100
+wait 1500
+tap HOME
+tap HOME
+wait 300
+turn K1 2 200
+expect typepick 2
+press HOME
+wait 2200
+release HOME
+wait 200
+expect message 1
+shot refused.png
+expect typepick 0
+expect retypes 1
+expect type 1
+wait 8000
+expect retypes 1

@@ -60,8 +60,7 @@ static void copy_name(char *d, uint32_t t, uint32_t p) /* "KICK 2" */
 /* which kinds may be mixed: synth and DX together, every other kind only with itself */
 static uint32_t copy_kind(uint32_t t)
 {
-    static const uint8_t DEF[] = {1, 2, 4, 5};
-    uint32_t y = cp.type[t] ? cp.type[t] : DEF[TRK[t].type];
+    uint32_t y = cp.type[t] ? cp.type[t] : type_of(t) ? type_of(t) : 1u;
     return y == 4u ? 2u : y;
 }
 static uint32_t copy_fits(uint32_t t) { return !cp.have || copy_kind(t) == copy_kind(cp.st); }
@@ -307,7 +306,7 @@ static int copy_sysex(uint32_t a, const uint8_t *d, uint32_t n)
     if ((a & 0xFFF0FFu) == AD_TYPE && t < NT) {
         cp.type[t] = d[0];
         redraw();
-        return 1;
+        return 0;                        /* P_TYPE too: app_sysex */
     }
     if (cp.step == CP_PASTED && n >= 2u) {
         if (a == AD_LEN + ((uint32_t)cp.st << 8) + 2u * cp.sp)

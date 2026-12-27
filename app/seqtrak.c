@@ -4,9 +4,6 @@
  *   request it             F0 43 30 7F 1C 0C ah am al F7   (the SEQTRAK answers with a change)
  * Out of the box the SEQTRAK sends notes over USB, but neither CC nor SysEx: link_hello turns that on when Readback is On. */
 
-/* a SysEx address from its three bytes, as Yamaha writes it. Needed for those in 01 xx xx: written as one number they look
- * like the chip's registers to fm1-base's build, which refuses them in an app */
-#define SX_AD(ah, am, al) ((uint32_t)(ah) << 16 | (uint32_t)(am) << 8 | (uint32_t)(al))
 
 static uint32_t link_seen;               /* the last time the SEQTRAK spoke SysEx (0: never) */
 static uint32_t link_id, hello_t;
@@ -82,6 +79,7 @@ static int sx_ask(uint32_t addr)
 }
 
 static uint8_t xl;
+static void type_learned(uint32_t t, uint32_t was);
 static void deep_forget(void);
 static int deep_flush(void);
 static void ask(uint32_t p, uint32_t t);          /* read.c */
@@ -119,21 +117,37 @@ static uint32_t prm_addr(uint32_t p, uint32_t t, uint32_t base)
         base = 0x311001u + (t << 8);                   /* DX: the carriers' attack and decay */
     if (TRK[t].type == T_DX && p == P_DEC)
         base = 0x311002u + (t << 8);
-    if (TRK[t].type == T_SYNTH && p == P_DEC)
+    if (ttype(t) == T_SYNTH && p == P_DEC)
         base = 0x311000u + (t << 8);
     return base;
+}
+
+static uint32_t type_of(uint32_t t)       /* the SEQTRAK's number for a track's type, 0: not read */
+{
+    static const uint8_t TY[] = {[T_DRUM] = 0, [T_SYNTH] = 2, [T_DX] = 4, [T_SMP] = 5};
+    return TRK[t].type != T_DRUM ? TY[TRK[t].type] : is_known(P_TYPE, t) ? (uint32_t)get(P_TYPE, t) : 0u;
+}
+static int is_synth(uint32_t t) { return type_of(t) == 2u || type_of(t) == 4u; }      /* also a drum track turned into one */
+/* shown, but nothing to turn: the type of a track that is not a drum, the voice and the glide of a track that is not a synth, and the glide outside Mono */
+static int is_fixed(uint32_t p, uint32_t t)
+{
+    return (p == P_TYPE && TRK[t].type != T_DRUM) || ((p == P_MODE || p == P_GLS) && !is_synth(t)) || (p == P_GLS && is_known(P_MODE, t) && get(P_MODE, t));
 }
 
 /* does this parameter exist for this track type? */
 static int applies(uint32_t p, uint32_t t)
 {
-    uint32_t y = TRK[t].type;
+    uint32_t y = ttype(t);
     if (is_fx(p) && fx_nth(p))
         return fx_set(p, t)->n != 0;                   /* none before the type is known */
+    if (p == P_TYPE)
+        return TRK[t].type == T_DRUM;                  /* the others only have one */
     if (p == P_PITCH)
-        return y == T_DRUM;
-    if (p >= P_MODE && p <= P_OCT)
-        return y == T_SYNTH || y == T_DX;
+        return y != T_SMP;                             /* P_SPIT: each sample's own */
+    if (p == P_MODE)
+        return 1;
+    if ((p > P_MODE && p <= P_OCT) || p == P_GLS)
+        return is_synth(t);
     if (p >= P_ALGO && p <= P_EL4)
         return y == T_DX;
     if (p >= P_START && p <= P_PDT)
@@ -164,7 +178,7 @@ static int send_cc(uint32_t p, uint32_t t, int32_t v)
 static int send_sx(uint32_t p, uint32_t t, int32_t v)
 {
     const param_t *q = &PRM[p];
-    uint32_t a = prm_addr(p, t, q->a), n = 1, now = plat_ms();
+    uint32_t a = prm_addr(p, t, p == P_PITCH ? q->rb : q->a), n = 1, now = plat_ms();
     uint8_t d[4];
     if (now - sx_ms < 2u && !sx_burst)
         return 0;
@@ -209,6 +223,8 @@ static int send_sx(uint32_t p, uint32_t t, int32_t v)
 #define FILT_RAW 1024                    /* added to what is read back, to tell it from a CC */
 static struct { int16_t raw; uint8_t own; } filt[NT][2];               /* own: a knob set it, the next answer goes with it (filt_same) */
 static int is_filt(uint32_t p) { return p == P_CUT || p == P_RES; }
+/* CC 25 is the drums' pitch. The same setting of a synth or of DX, Note Shift, only has an address */
+static int by_cc(uint32_t p, uint32_t t) { return PRM[p].kind == K_CC && !(p == P_PITCH && ttype(t) != T_DRUM); }
 /* changed values go out, only the latest when a knob moves fast; mutes first */
 static void seq_flush(uint32_t max)
 {
@@ -229,7 +245,7 @@ static void seq_flush(uint32_t max)
         p = at % NP;
         if (!dirty[t][p] || (is_fx(p) && !fx_nth(p) && (int32_t)(now - fx_at) < 0))
             continue;
-        if (PRM[p].kind == K_CC ? !send_cc(p, t, val[t][p]) : !send_sx(p, t, val[t][p]))
+        if (by_cc(p, t) ? !send_cc(p, t, val[t][p]) : !send_sx(p, t, val[t][p]))
             return;                                    /* no more room: next pass */
         dirty[t][p] = 0;
         sent_at[t][p] = now;
@@ -290,7 +306,7 @@ static int filt_same(uint32_t p, uint32_t t, int32_t x)                /* 1: not
 }
 static void learn(uint32_t p, uint32_t t, int32_t v)   /* a value coming from the SEQTRAK */
 {
-    uint32_t s = slot(p, t);
+    uint32_t s = slot(p, t), was;
     if (known[s][p] && get(P_LDEPTH, t) && LFO_DEST[get(P_LDEST, t)] == p)
         return;                          /* the FM-1's LFO moves it: not the knob's value */
     if (dirty[s][p] || (sent_at[s][p] && plat_ms() - sent_at[s][p] < 400u))
@@ -317,14 +333,18 @@ static void learn(uint32_t p, uint32_t t, int32_t v)   /* a value coming from th
     v = clamp(v, p_min(p, t), p_max(p, t));
     if (known[s][p] && val[s][p] == v)
         return;
+    was = known[s][p] ? (uint32_t)val[s][p] : 0u;
     val[s][p] = (int16_t)v;
     known[s][p] = 1;
+    if (p == P_TYPE)
+        type_learned(t, was);            /* type.c */
     if (p == P_PATT)
         ask(P_LEN, t);
     redraw_soon();
 }
 
 static int copy_sysex(uint32_t a, const uint8_t *d, uint32_t n);
+static int type_sysex(uint32_t a, const uint8_t *d, uint32_t n);
 static int master_sysex(uint32_t a, const uint8_t *d, uint32_t n);
 int app_sysex(const uint8_t *p, uint32_t n)            /* the bytes between F0 and F7 */
 {
@@ -336,7 +356,7 @@ int app_sysex(const uint8_t *p, uint32_t n)            /* the bytes between F0 a
     a = (uint32_t)p[5] << 16 | (uint32_t)p[6] << 8 | p[7];
     len = n - 8u;
     rd_answer(a);
-    if (read_sysex(a, d, len) || fam_sysex(a, d, len) || copy_sysex(a, d, len) || master_sysex(a, d, len))
+    if (read_sysex(a, d, len) || fam_sysex(a, d, len) || type_sysex(a, d, len) || copy_sysex(a, d, len) || master_sysex(a, d, len))
         return 1;
     t = p[6] & 0x0Fu;
     if (p[5] == 1u && (p[6] & 0x70u) == 0x10u && t < NT && p[7] == 0x35u && len > 1u) {    /* the sound's name: groups of */
@@ -450,7 +470,7 @@ static void midi_msg(uint32_t pkt)
             t = 10;
         } else if (TRK[t].type == T_SMP)
             return;
-        if (n >= TRK[t].snd0 && n <= TRK[t].snd1 && !ui.snd_t) {
+        if (n >= snd_lo(t) && n <= snd_hi(t) && type_of(t) != 3u && !ui.snd_t) {
             set.snd[t] = (uint16_t)n;
             snd_heard(t);
             ui.name[t][0] = 0;
@@ -502,7 +522,11 @@ static void value_text(uint32_t p, uint32_t t, char *b, int full)
     uint32_t f = PRM[p].fmt;
     const char *s = 0;
     b[0] = 0;
-    if (!is_known(p, t)) {
+    if (p == P_TYPE) {
+        text_cat(b, type_of(t) >= 1u && type_of(t) <= 5u ? N_TYPE[type_of(t) - 1u] : "--");
+        return;
+    }
+    if (!is_known(p, t) || (p == P_GLS && !is_synth(t))) {
         text_cat(b, "--");
         return;
     }
@@ -514,6 +538,7 @@ static void value_text(uint32_t p, uint32_t t, char *b, int full)
     case V_SIGN64: sign_text(v - 64, b); return;
     case V_SIGN: sign_text(v, b); return;
     case V_PCT: int_text(v, b); text_cat(b, "%"); return;
+    case V_GLS: b[0] = 0; if (v) int_text(v, b); else text_cat(b, "Off"); return;
     case V_ALERT: b[0] = 0; if (v) int_text(v, b); text_cat(b, v ? "%" : "Off"); return;
     case V_PLUS1: int_text(v + 1, b); return;
     case V_PMODE: int_text(v ? 6 : 3, b); return;

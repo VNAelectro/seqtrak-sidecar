@@ -31,8 +31,7 @@ midi 9A 3C 60
 midi 94 3C 60
 wait 60
 shot 02-home-playing.png
-turn ALGO 1 100
-turn K3 1 100
+turn K4 1 100
 midi 97 3C 70
 wait 60
-shot 03-home2-solo.png
+shot 03-home-solo.png

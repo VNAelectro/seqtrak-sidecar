@@ -1,0 +1,76 @@
+# the top bar: a drum track that is no longer a drum says so after its name, and nothing touches it, on any page
+wait 5500
+sysex F0 43 10 7F 1C 0C 01 10 3C 02 F7
+sysex F0 43 10 7F 1C 0C 01 11 3C 02 F7
+sysex F0 43 10 7F 1C 0C 01 12 3C 02 F7
+sysex F0 43 10 7F 1C 0C 01 13 3C 02 F7
+sysex F0 43 10 7F 1C 0C 01 14 3C 02 F7
+sysex F0 43 10 7F 1C 0C 01 15 3C 02 F7
+sysex F0 43 10 7F 1C 0C 01 16 3C 03 F7
+turn SELECT -2 100
+wait 1500
+expect track 6
+shot 01-play.png
+tap HOME
+wait 100
+shot 02-mute.png
+tap HOME
+wait 100
+shot 03-setup.png
+tap SEL
+wait 100
+shot 04-sel.png
+tap FX
+wait 100
+shot 05-fx.png
+tap ARP
+wait 100
+shot 06-arp.png
+tap SEQ
+wait 100
+shot 07-seq.png
+press OCT+
+wait 500
+shot 08-oct.png
+release OCT+
+tap EDIT
+wait 100
+shot 09-sound.png
+tap EDIT
+wait 100
+shot 10-env.png
+tap EDIT
+wait 100
+shot 11-lfo.png
+tap EDIT
+wait 100
+shot 12-eq.png
+tap EDIT
+wait 100
+shot 13-layer.png
+tap EDIT
+wait 100
+shot 14-amp.png
+tap EDIT
+wait 100
+shot 15-pitch.png
+tap EDIT
+wait 100
+shot 16-filter.png
+tap EDIT
+wait 100
+shot 17-leq.png
+tap EDIT
+wait 100
+shot 18-llfo.png
+turn SELECT 1 100
+wait 200
+shot 19-kit.png
+tap HOME
+wait 100
+shot 20-kit-play.png
+expect tight 0
+sysex F0 43 10 7F 1C 0C 01 10 3C 03 F7
+sysex F0 43 10 7F 1C 0C 01 15 3C 03 F7
+wait 200
+expect tight 0

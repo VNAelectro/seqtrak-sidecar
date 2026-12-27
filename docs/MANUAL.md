@@ -1,10 +1,11 @@
 # SEQTRAK Sidecar: the manual
 
-For version 0.13.2. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
+For version 0.15.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
 
 - [Connecting](#connecting)
 - [If the two get out of step](#if-the-two-get-out-of-step)
 - [Controls](#controls)
+- [Track setup](#track-setup)
 - [The two batteries](#the-two-batteries)
 - [Getting the most out of the batteries](#getting-the-most-out-of-the-batteries)
 - [Through a USB hub](#through-a-usb-hub)
@@ -65,14 +66,15 @@ Every page, and what the four knobs set on it: **[Every menu](MENUS.md)**.
 | Hold SAVE | stores the chosen snapshot |
 | Hold GLO, on the Project page | loads the chosen project (anything not saved on the SEQTRAK is lost) |
 
-**HOME** has two pages. Press HOME again, or turn ALGORITHM, to go from one to the other:
+**HOME** has three pages. Press HOME again, or turn ALGORITHM, to go from one to the next:
 
-![Keyboard, and Mix & mute](images/menus/home.png)
+![Play, Mute & FX, Track setup](images/menus/home.png)
 
-- **Keyboard**: the keys play the active track, and the knobs set cutoff, track effect, delay and reverb. The effect's name
-  is on the right of the page's title.
-- **Mix & mute**: the 11 black keys mute the tracks (lit: the track plays; blinking faintly: muted), white keys 1 to 11 choose the track (lit: the active
-  one), and the knobs set volume, pan, solo and pattern.
+- **Play**: the keys play the active track, and the knobs set its volume, pan, pitch and solo.
+- **Mute & FX**: the 11 black keys mute the tracks (lit: the track plays; blinking faintly: muted), white keys 1 to 11 choose the
+  track (lit: the active one), and the knobs set cutoff, track effect, delay and reverb. The effect's name is on the right of the
+  page's title.
+- **Track setup**: what the track is, with its type, pitch, voice and glide ([below](#track-setup)). The keys play here too.
 
 On the other pages the keyboard also plays the active track, except on REC, on EDIT with the SAMPLER track, and for the white keys
 that choose a DX operator or a layer of a sound, all below.
@@ -94,7 +96,7 @@ page of GLO, and each track's volume is on HOME and SEL. The metronome click is 
 **SEL** shows the mix, one column per track: the pan on top, the volume under it, then the track's name. Orange is the active track,
 grey a muted one.
 
-**Solo** is KNOB3 on the Mix & mute page of HOME, and KNOB4 on the Equalizer page of SEL. One track at a time; a solo
+**Solo** is KNOB4 on the Play page of HOME, and KNOB4 on the Equalizer page of SEL. One track at a time; a solo
 started on the SEQTRAK is not seen.
 
 **Octave**, on the Voice page of EDIT and on the Key and scale page of SEQ, is the SEQTRAK's own octave setting for the
@@ -102,6 +104,47 @@ track. It is separate from OCT− / OCT+.
 
 `--` instead of a value means the SEQTRAK has not given it. The first click then starts from a middle value, and the
 sound can jump. That is always the case for solo, the arpeggio gate and the SAMPLER's EQ.
+
+## Track setup
+
+![Track setup: a drum track, a synth proposed, and the track once changed](images/track-setup.png)
+
+The third page of HOME. What is grey at the bottom is shown, but cannot be turned.
+
+| Track | Type | Pitch | Voice | Glide |
+| --- | --- | --- | --- | --- |
+| KICK to PERC 2 | **Drum, Kit, Synth** | the track's | as a Synth: **Mono, Poly, Chord** | as a Synth: **Off, 1 to 127** |
+| SYNTH 1 and 2 | Synth | the track's | **Mono, Poly, Chord** | **Off, 1 to 127** |
+| DX | DX | the track's | **Mono, Poly, Chord** | **Off, 1 to 127** |
+| SAMPLER | Sampler | the one of the sample chosen on EDIT | shown only | none |
+
+**Glide** slides from one note to the next. It only works in Mono, and is grey otherwise. The higher the value, the slower the slide.
+
+**Chord** is for the SEQTRAK's own keys, which play its seven chords. Notes from the FM-1 sound as they do in Poly.
+
+### Changing a drum track's type
+
+It takes SEQTRAK OS 2.00 or later.
+
+> [!WARNING]
+> **This erases the track's patterns and replaces its sound.** There is no undo here. Save your project first.
+
+1. Stop playback: the SEQTRAK refuses to change a type while it plays, and in Song mode.
+2. Turn KNOB1. The type proposed turns dark, and the screen asks for a confirmation. Nothing is sent yet.
+3. **Hold HOME for 2 seconds**, until the bar is full.
+
+To give up, do nothing for 5 seconds, or go to another page or another track.
+
+- **Synth**: one more synth track, like SYNTH 1 and 2. PRESETS, the sound families, EDIT and ARP follow.
+- **Kit**: seven drum sounds on one track. Choose them on the SEQTRAK or in its app: PRESETS does nothing there. EDIT stays the drums' one.
+- **Drum**: one drum sound, as out of the box.
+
+"NO ANSWER: CHECK IT" means that the SEQTRAK did not confirm: look at the type before trying again. Sidecar never sends the change twice.
+
+A type changed on the SEQTRAK itself shows here too.
+
+As long as the track is not a drum, the top of every page says so: PERC 1 (SYNTH), or PERC 1 (KIT). On EDIT, "Layer 1" is then
+shortened to "L1" beside it.
 
 ## The two batteries
 
@@ -363,6 +406,8 @@ Not everything here has been checked on real hardware. If one of these happens, 
 | Cutoff or Reso, moved on the SEQTRAK, shows a slightly different value | its own units are converted by a guess: `filt_conv`, `app/seqtrak.c`. A value set here is never changed |
 | Attack, decay or delay read back wrong | `prm_addr`, `app/seqtrak.c`, and the last field of the `CC(...)` entries in `map.h` |
 | OCT starts from the wrong family after power-on | the family read from the SEQTRAK, `fam_sysex`, `app/family.c` |
+| A change of type is refused, or its message is wrong | `type_sysex`, `app/type.c`: only the answer "done" has been seen by seqtrak-docs, the others come from their names |
+| Track setup shows -- or a wrong type | `01 1p 3C`, `P_TYPE` in `app/map.h`. It takes SEQTRAK OS 2.00 |
 | DX: a knob on pages 3 to 9 changes the number but not the sound | the addresses `48 09 xx` and `49 o9 xx`, `app/map.h` |
 | Drum or synth: a knob on EDIT changes the number but not the sound | its address in `app/deep.h`; first check that the layer is on |
 | Sampler: a white key on EDIT plays the wrong sample, or none | `SMP_NOTE`, `app/seqtrak.c`: 60 comes from a user's report, 72 is the other likely value |

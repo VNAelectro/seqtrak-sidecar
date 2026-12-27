@@ -31,7 +31,7 @@ static struct {
 
 static uint32_t fam_of(uint32_t t)
 {
-    const family_t *f = FAM[TRK[t].type];
+    const family_t *f = FAM[ttype(t)];
     uint32_t i = NFAM - 1u;
     if (!oc.sure[t] && oc.heard[t])
         return oc.heard[t] - 1u;
@@ -41,8 +41,8 @@ static uint32_t fam_of(uint32_t t)
 }
 static uint32_t fam_size(uint32_t t, uint32_t i)
 {
-    const family_t *f = FAM[TRK[t].type];
-    return (i + 1u < NFAM ? f[i + 1u].first : TRK[t].snd1 + 1u) - f[i].first;
+    const family_t *f = FAM[ttype(t)];
+    return (i + 1u < NFAM ? f[i + 1u].first : snd_hi(t) + 1u) - f[i].first;
 }
 static void fam_forget(void)             /* another SEQTRAK or another project: its sounds are not known */
 {
@@ -71,19 +71,22 @@ static int fam_sysex(uint32_t a, const uint8_t *d, uint32_t n)
 
 static void snd_choose(uint32_t n, uint32_t wait)      /* a sound chosen here, sent after wait ms */
 {
-    set.snd[ui.trk] = (uint16_t)clamp((int32_t)n, TRK[ui.trk].snd0, TRK[ui.trk].snd1);
+    set.snd[ui.trk] = (uint16_t)clamp((int32_t)n, (int32_t)snd_lo(ui.trk), (int32_t)snd_hi(ui.trk));
     oc.sure[ui.trk] = 1;
     ui.name[ui.trk][0] = 0;
     ui.snd_t = (plat_ms() + wait) | 1u;
     settings_save_soon();
     redraw();
 }
+static int snd_ok(void);                 /* type.c */
 static void fam_choose(uint32_t i, uint32_t wait)      /* always its first sound */
 {
     oc.used = 1;
-    snd_choose(FAM[TRK[ui.trk].type][i].first, wait);
+    if (!snd_ok())
+        return;
+    snd_choose(FAM[ttype(ui.trk)][i].first, wait);
     if (ann_on())
-        ann_say(FAM[TRK[ui.trk].type][i].name, 0, ANN_NOW);
+        ann_say(FAM[ttype(ui.trk)][i].name, 0, ANN_NOW);
 }
 static void fam_turn(int32_t e)          /* after the last family, the first */
 {

@@ -1,0 +1,21 @@
+# no answer to the change of type: said, and never sent again by itself (SIDECAR_FAKE_RETYPE=-1)
+wait 14000
+turn SELECT -7 100
+wait 1500
+tap HOME
+tap HOME
+wait 300
+turn K1 2 200
+expect typepick 2
+press HOME
+wait 2200
+release HOME
+wait 1000
+expect typepick 2
+shot waiting.png
+wait 3200
+expect message 1
+expect typepick 0
+expect type 1
+wait 8000
+expect retypes 1

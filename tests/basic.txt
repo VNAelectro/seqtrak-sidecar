@@ -16,11 +16,11 @@ sysex F0 43 10 7F 1C 0C 31 37 03 02 52 F7
 sysex F0 43 10 7F 1C 0C 30 52 29 7D F7
 sysex F0 43 10 7F 1C 0C 31 27 00 03 20 F7
 wait 60
-expect k1 84
+expect k1 100
 expect m3 1
 shot home.png
 out
-# HOME opens on Keyboard: every key plays the active track
+# HOME opens on Play: every key plays the active track
 key b0 down
 wait 60
 key b0 up
@@ -33,10 +33,11 @@ key w9 up
 wait 60
 expect track 8
 expect_out USB 97 45 64
-# its second page, Mix & mute
+# its second page, Mute & FX
 tap HOME
 wait 60
 expect sub 1
+expect k1 84
 out
 # black keys: the mutes, without changing track
 key b0 down
@@ -66,10 +67,7 @@ key w12 up
 wait 60
 expect track 10
 out
-tap HOME
-wait 60
-expect sub 0
-# HOME's four knobs, on the DX track: cutoff, effect, delay, reverb
+# its four knobs, on the DX track: cutoff, effect, delay, reverb
 turn K1 1 300
 expect_out USB B9 4A 41
 # the effect: nothing before its type is known, then its first setting, at its own address (SPX Hall: Dry/Wet)

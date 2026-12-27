@@ -11,7 +11,7 @@ static struct {
     uint32_t t;
 } act;
 
-static uint32_t act_holds(uint32_t t) { return TRK[t].type == T_SYNTH || TRK[t].type == T_DX; }
+static uint32_t act_holds(uint32_t t) { return ttype(t) == T_SYNTH || ttype(t) == T_DX; }
 
 static void act_note(uint32_t t, uint32_t note, uint32_t vel)       /* vel 0: the note ends */
 {

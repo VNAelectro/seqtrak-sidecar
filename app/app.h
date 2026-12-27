@@ -5,7 +5,7 @@
 #include "plat.h"
 
 #define APP_NAME "SIDECAR"
-#define SIDECAR_VERSION "0.13.2"          /* shown at power-on */
+#define SIDECAR_VERSION "0.15.0"          /* shown at power-on */
 #define APP_SPLASH
 void app_splash(void);
 #define APP_SPLASH_RGB RGB(240, 104, 56)

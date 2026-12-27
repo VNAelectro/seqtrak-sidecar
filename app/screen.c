@@ -61,6 +61,8 @@ static uint32_t fx_count(uint32_t p)     /* how many effects go there */
 static float unit(uint32_t p, uint32_t t)              /* where a value sits, 0..1 */
 {
     int32_t lo = p_min(p, t), w = p_max(p, t) - lo;
+    if (p == P_TYPE)                     /* Drum, Kit, Synth */
+        return type_of(t) == 3u ? 0.5f : type_of(t) == 2u ? 1.0f : 0.0f;
     if (is_fx(p) && !fx_nth(p)) {        /* a type: its place among those that go there */
         lo = 0;
         w = (int32_t)fx_count(p);
@@ -198,6 +200,37 @@ static void g_voice(uint32_t t)
     if (m == 0 && get(P_GLIDE, t)) {
         thick(GX + 60, GY + 66, GX + 82, GY + 46, TX);
         thick(GX + 130, GY + 46, GX + 152, GY + 28, TX);
+    }
+}
+
+/* HOME, Track setup: the five types, this track's lit, those a drum track can take framed; then the voice */
+static void g_setup(uint32_t t)
+{
+    static const uint8_t *const ORD = TY_ORD, W[5] = {42, 34, 46, 34, 58};
+    static const uint8_t N[3][3][3] = {{{8, 30, 18}, {27, 18, 18}, {46, 24, 18}},
+                                       {{8, 30, 36}, {20, 20, 38}, {34, 10, 30}},
+                                       {{12, 30, 48}, {12, 20, 48}, {12, 10, 48}}};
+    uint32_t i, k, y = type_of(t), m = (uint32_t)get(P_MODE, t);
+    int32_t x = 5;
+    for (i = 0; i < 5u; x += W[i++] + 4) {
+        int on = ORD[i] == y;
+        if (ty.pick && ty.trk == t && ORD[i] == ty.pick) {     /* proposed: dark */
+            pill(x, 5, W[i], 18, TX);
+            text_mid(x, 6, W[i], &FONT_XS, N_TYPE[ORD[i] - 1u], BG);
+            continue;
+        }
+        if (on || (TRK[t].type == T_DRUM && i < 3u))
+            pill(x, 5, W[i], 18, on ? ORANGE : GROOVE);
+        text_mid(x, 6, W[i], &FONT_XS, N_TYPE[ORD[i] - 1u], on ? INK : TRK[t].type == T_DRUM && i < 3u ? TX : TX2);
+    }
+    for (i = 0; i < 3u; i++) {
+        int on = is_known(P_MODE, t) && i == m;
+        x = 5 + (int32_t)i * 78;
+        if (on)
+            cv_rect(x, 31, 74, 66, BG2);
+        for (k = 0; k < 3u; k++)
+            cv_rect(x + N[i][k][0], 31 + N[i][k][1], N[i][k][2], 7, on ? ORANGE : GROOVE);
+        text_mid(x, 78, 74, &FONT_XS, N_MODE[i], on ? TX : TX2);
     }
 }
 
@@ -512,12 +545,12 @@ static void sound_text(uint32_t t, char *b)            /* the second line: the s
         text_cat(b, ui.name[t]);
     } else {                             /* no name: the sound's number, if it was chosen here */
         text_cat(b, "Sound ");
-        int_text(set.snd[t] - TRK[t].snd0 + 1, x);
+        int_text(set.snd[t] - (int32_t)snd_lo(t) + 1, x);
         text_cat(b, x);
     }
 }
 
-/* ---- HOME, both pages: eleven columns. Each has a groove with the track's volume (the handle) and its activity
+/* ---- HOME, Play and Mute & FX: eleven columns. Each has a groove with the track's volume (the handle) and its activity
  * (the bar), its state on top (M mute, S solo) and its name below. */
 #define HX 5                             /* the first column, and the step */
 #define HW 21
@@ -910,11 +943,32 @@ static int32_t bar_batts(void)           /* the FM-1's bars, then the SEQTRAK's 
         cv_rect(x + 3 + i * 6, 7, 5, 12, low ? ORANGE : ONBAR);
     return x;
 }
+/* after a drum track's name in the top bar, when it is no longer a drum */
+static const char *type_tag(uint32_t t)
+{
+    uint32_t y = TRK[t].type == T_DRUM ? type_of(t) : 1u;
+    return y == 2u ? "(SYNTH)" : y == 3u ? "(KIT)" : "";
+}
+static int32_t name_w(uint32_t t)        /* both, in pixels */
+{
+    const char *g = type_tag(t);
+    return text_w(&FONT_B, TRK[t].name) + (g[0] ? 4 + text_w(&FONT_XS, g) : 0);
+}
+static void sec_text(char *d, uint32_t t, uint32_t s)            /* EDIT's group, at the right: "L1 filter" beside a long name */
+{
+    char b[24] = "";
+    title_cat(b, SEC[s]);
+    d[0] = 0;
+    text_cat(d, s >= SEC_LAYER && type_tag(t)[0] ? "L" : "");
+    text_cat(d, s >= SEC_LAYER && type_tag(t)[0] ? b + 6 : b);     /* 6: "Layer " */
+}
 static void head(const char *name, const char *right, const char *l1, const char *l2, const char *note, uint32_t sub, uint32_t n)
 {
     uint32_t i;
-    int32_t x;
+    int32_t x, w = text_w(&FONT_B, name);
     char b[48];
+    if (name == TRK[ui.trk].name)
+        w = name_w(ui.trk);
     cv_begin(240, 76, BG);
     cv_rect(0, 0, 240, 26, BAR);
     x = bar_batts();
@@ -928,11 +982,13 @@ static void head(const char *name, const char *right, const char *l1, const char
         cv_text(8, 4, &FONT_B, b, ONBAR);
     } else {
         cv_text(8, 4, &FONT_B, name, ORANGE);
+        if (name == TRK[ui.trk].name)
+            cv_text(8 + text_w(&FONT_B, name) + 4, 6, &FONT_XS, type_tag(ui.trk), ORANGE);
         if (right[0]) {
             cv_rect(x - 8, 6, 1, 14, BATC);
             x -= 15 + text_w(&FONT_XS, right);
             cv_text(x, 6, &FONT_XS, right, ONBAR);
-            if (x < 8 + text_w(&FONT_B, name) + 5)
+            if (x < 8 + w + 5)
                 head_tight++;
         }
     }
@@ -957,7 +1013,7 @@ static void foot_text(const char *l1, const char *l2, const char *l3)
 static void fam_draw(void)
 {
     uint32_t i, t = ui.trk, f = fam_of(t);
-    const family_t *l = FAM[TRK[t].type];
+    const family_t *l = FAM[ttype(t)];
     int32_t n = (int32_t)set.snd[t] - l[f].first;
     char b[48], x[12], r[12];
     b[0] = 0;
@@ -995,6 +1051,25 @@ static void fam_draw(void)
     }
     cv_blit(0, 76);
     foot_text("Keep OCT held, then:", "turn PRESETS: next family", "or press white key 1-15: choose it");
+}
+
+static void type_ask_draw(void)          /* Track setup: another type is proposed, or on its way */
+{
+    char a[24] = "";
+    text_cat(a, ty.sent ? "Changing to " : "Change to ");
+    text_cat(a, N_TYPE[ty.pick - 1u]);
+    text_cat(a, ty.sent ? "..." : "?");
+    cv_begin(240, 64, BG2);
+    cv_rect(0, 0, 240, 1, RULE);
+    cv_text(8, 4, &FONT_B, a, TX);
+    cv_text(8, 25, &FONT_XS, "Erases its patterns, replaces its sound", TX);
+    if (!ty.sent && !ty.hold)
+        cv_text(8, 43, &FONT_S, "Hold HOME 2 s to confirm", ORANGE);
+    else {
+        pill(8, 48, 224, 8, GROOVE);
+        pill(8, 48, ty.sent ? 224 : 8 + (int32_t)ty.step * 216 / 20, 8, ORANGE);
+    }
+    cv_blit(0, 176);
 }
 
 static void copy_draw(void);
@@ -1055,7 +1130,7 @@ static void draw(void)
     if (SEC_OF(pg)) {                    /* EDIT on drums and synths: the group, and the page's place in it */
         uint32_t of, at = deep_place(&of);
         r[0] = g[0] = 0;
-        title_cat(g, SEC[SEC_OF(pg)]);
+        sec_text(g, t, SEC_OF(pg));
         int_text((int32_t)at + 1, r);
         text_cat(r, "/");
         int_text((int32_t)of, x);
@@ -1064,12 +1139,13 @@ static void draw(void)
     } else if (pg->g == G_FXT && pg != &PG_FX[0]) {    /* not about the track: say so */
         head("GLOBAL FX", "", "Shared by all the tracks", e, "", ui.sub, n);
     } else {
-        head(TRK[t].name, r, b, e, pg != &PG_HOME[0] ? "" : is_known(P_FXT, t) ? fx_of(P_FXT, t)->name : "FX ?", ui.sub, n);   /* HOME: KNOB2's effect */
+        head(TRK[t].name, r, b, e, pg->g != G_TRACKS || pg->k[1] != P_FX1 ? "" : is_known(P_FXT, t) ? fx_of(P_FXT, t)->name : "FX ?", ui.sub, n);   /* Mute & FX: KNOB2's effect */
     }
     /* 2. the drawing */
     cv_begin(240, 100, BG);
     switch (pg->g) {
     case G_TRACKS: g_tracks(t); break;
+    case G_SETUP: g_setup(t); break;
     case G_MIX: g_mix(t); break;
     case G_EQ: g_eq(t); break;
     case G_ENV: g_env(t, get(P_RES, t)); break;
@@ -1101,7 +1177,11 @@ static void draw(void)
         break;
     }
     cv_blit(0, 76);
-    /* 3. the four knobs */
+    /* 3. the four knobs, or the question about the type */
+    if (pg->g == G_SETUP && ty.pick && ty.trk == t) {
+        type_ask_draw();
+        return;
+    }
     cv_begin(240, 64, BG2);
     cv_rect(0, 0, 240, 1, RULE);
     n = pg->g == G_BATT ? 0u : pg->g == G_VEL && set.vel_touch ? 1u : 2u;          /* one knob, and a few words beside it */
@@ -1137,8 +1217,9 @@ static void draw(void)
         value_text(p, t, x, 0);
         cv_text(x0, 6, &FONT_XS, lab, TX2);
         w = text_w(&FONT_M, x);
-        cv_text(x0, w <= 53 ? 21 : 26, w <= 53 ? &FONT_M : &FONT_B, x, TX);
-        slider(x0, 53, 48, p, t);
+        cv_text(x0, w <= 53 ? 21 : 26, w <= 53 ? &FONT_M : &FONT_B, x, is_fixed(p, t) ? TX2 : TX);
+        if (!is_fixed(p, t))
+            slider(x0, 53, 48, p, t);    /* nothing to turn: no slider */
     }
     cv_blit(0, 176);
 }

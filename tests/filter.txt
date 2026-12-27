@@ -20,6 +20,7 @@ expect k3 94
 expect k4 62
 # the same on HOME, on another track, and back
 tap HOME
+tap HOME
 wait 3000
 expect k1 94
 turn SELECT -7 100
@@ -34,9 +35,10 @@ expect k1 94
 midi B7 4A 32
 wait 5000
 expect k1 50
+wait 40
 # only its SysEx: converted
 sysex F0 43 10 7F 1C 0C 31 37 03 01 00 F7
-wait 60
+wait 20
 expect k1 32
 # another sound: read again
 turn PRESET 1 60

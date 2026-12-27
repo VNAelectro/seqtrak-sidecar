@@ -239,6 +239,8 @@ static void rd_poll(uint32_t now)
     const page_t *pg = page_now(&n);
     if (turn == 0u || turn == 2u) {
         p = pg->k[rd.k_page++ % 4u];
+        if (p == P_GLS)
+            p = rd.k_page & 4u ? P_GLIDE : P_GLT;
         if (p == P_NONE || (p < NP && !readable(p, t)))
             p = NR;
     } else if (turn == 1u) {

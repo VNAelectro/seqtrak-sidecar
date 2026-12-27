@@ -46,8 +46,7 @@ expect a1 0
 midi B0 17 00
 wait 3000
 # solo from the FM-1: only that track shows
-turn ALGO 1 100
-turn K3 1 100
+turn K4 1 100
 wait 60
 expect s8 1
 midi 90 3C 7F
@@ -55,7 +54,7 @@ midi 97 3C 7F
 wait 60
 expect a1 0
 expect a8 4
-turn K3 -1 100
+turn K4 -1 100
 midi 87 3C 00
 wait 3000
 # the bars do not disturb the other pages

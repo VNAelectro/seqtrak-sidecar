@@ -24,6 +24,8 @@ wait 100
 shot 01-home1.png
 turn ALGO 1 100
 shot 02-home2.png
+turn ALGO 1 100
+shot 02a-home3.png
 tap FX
 wait 60
 shot 03-fx1.png

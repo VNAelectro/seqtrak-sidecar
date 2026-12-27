@@ -52,7 +52,7 @@ assert all(PG.values()) and len(PG["SYNTH"]) > 50, "map.h or deep.h: pages not u
 def label(p, page):
     if p == "P_NONE":
         return ""
-    if p == "P_FX1" and page == "Keyboard":
+    if p == "P_FX1" and page == "Mute & FX":
         return "Effect"
     m = re.fullmatch(r"Setting (\d)", LAB[p])
     return f"setting {m[1]} *" if m else LAB[p]
@@ -67,9 +67,12 @@ def walk(btn, n, before="", gap=300):
     return [r[f"p{i:02d}"] for i in range(n)]
 NOTES = "midi 90 3C 70\nmidi 91 3C 48\nmidi 93 3C 44\nmidi 94 3C 60\nmidi 97 3C 68\nmidi 98 3C 48\nmidi 99 3C 60\nmidi 9A 3C 52\nwait 70\n"
 print("menus")
-h = run("wait 100\n" + NOTES + "shot a.png\nwait 900\ntap HOME\nwait 200\n" + NOTES + "shot b.png\n")
-h = [h["a"], h["b"]]
-sheet("menus/home", h)
+h = run("wait 100\n" + NOTES + "shot a.png\nwait 900\ntap HOME\nwait 200\n" + NOTES + "shot b.png\ntap HOME\nwait 200\nshot c.png\n")
+ty = run("turn SELECT -2 100\nwait 1500\ntap HOME\ntap HOME\nwait 200\nshot a.png\nturn K1 2 100\nwait 60\nshot b.png\npress HOME\nwait 2200\nrelease HOME\nwait 6000\nshot c.png\n")
+h = [h["a"], h["b"], h["c"]]
+sheet("menus/home", h, 3)
+sheet("track-setup", [ty["a"], ty["b"], ty["c"]], 3)
+ty["b"].save(IMG / "type-change.png")
 h[0].save(IMG / "home-keys.png"); h[1].save(IMG / "home-mix.png")
 s = walk("SEL", 2)
 sheet("menus/sel", s)
@@ -194,9 +197,10 @@ Every page of Sidecar, with what KNOB1 to KNOB4 set on it.
 
 The pictures below come from the simulator, with a made-up project.
 
-## HOME: play, and mute
-""", pic("menus/home", "Keyboard, and Mix & mute"), table(PG["HOME"]), """
-On Keyboard, the keys play the active track. On Mix & mute, the black keys mute and white keys 1 to 11 choose the track.
+## HOME: play, mute, set up
+""", pic("menus/home", "Play, Mute & FX, Track setup"), table(PG["HOME"]), """
+On Play and Track setup, the keys play the active track. On Mute & FX, the black keys mute and white keys 1 to 11 choose the track.
+Type is for KICK to PERC 2, and asks for a confirmation: HOME held for 2 seconds. Voice is for synths and DX, Glide too, in Mono. [More about Track setup](MANUAL.md#track-setup).
 
 ## SEL: the mix
 """, pic("menus/sel", "Mixer, Equalizer"), table(PG["SEL"]), "\n## FX: the effects\n", pic("menus/fx", "The six effect pages"), table(PG["FX"]), """
@@ -213,7 +217,7 @@ The LFO is computed by the FM-1, one per track.
 
 What EDIT shows depends on the active track.
 
-### SYNTH 1 and SYNTH 2
+### SYNTH 1 and SYNTH 2, and a drum track turned into a synth
 """, f"{len(PG['SYNTH'])} pages in {len(SEC) - 1} groups. **EDIT again**: the next group. **ALGORITHM**: the next page. On the Layer groups, white keys 1 to 8 choose the layer.\n"]
 for i in range(1, len(SEC)):
     ps = [q for q in PG["SYNTH"] if q[3] == i]
@@ -234,7 +238,7 @@ On the Operator pages, white keys 1 to 4 choose the operator.
 White keys 1 to 7 choose the sample.
 
 ## ARP: the arpeggiator
-""", pic("menus/arp", "Arpeggio"), table(PG["ARP"]), "\nOn SYNTH 1, SYNTH 2 and DX only.\n\n## SEQ: the pattern\n", pic("menus/seq", "Pattern, Key and scale"), table(PG["SEQ"]), """
+""", pic("menus/arp", "Arpeggio"), table(PG["ARP"]), "\nOn SYNTH 1, SYNTH 2 and DX, and on a drum track turned into a synth.\n\n## SEQ: the pattern\n", pic("menus/seq", "Pattern, Key and scale"), table(PG["SEQ"]), """
 No Octave on the drum tracks and the SAMPLER.
 
 ## GLO: the project and the FM-1

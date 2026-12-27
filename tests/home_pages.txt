@@ -1,0 +1,118 @@
+# HOME's Play and Track setup: what each knob sends, what cannot be turned, and a drum track turned into a synth
+wait 5500
+expect track 8
+sysex F0 43 10 7F 1C 0C 31 17 1C 40 F7
+sysex F0 43 10 7F 1C 0C 31 17 23 01 F7
+sysex F0 43 10 7F 1C 0C 01 10 3C 01 F7
+sysex F0 43 10 7F 1C 0C 31 10 23 01 F7
+sysex F0 43 10 7F 1C 0C 31 1A 23 01 F7
+wait 60
+out
+sysex_out
+# Play, SYNTH 1: volume, pan, pitch (its Note Shift: no CC), solo
+turn K1 -1 300
+expect_out USB B7 07 63
+turn K2 1 300
+expect_out USB B7 0A 41
+turn K3 2 300
+expect_sysex F0 43 10 7F 1C 0C 31 17 1C 42 F7
+expect_no_out USB B7 19 42
+turn K4 1 300
+expect_out USB B7 18 08
+turn K4 -1 300
+expect s8 0
+# Track setup: the type does not turn, the voice and the glide do
+tap HOME
+tap HOME
+wait 60
+expect sub 2
+shot 1-synth.png
+out
+turn K1 1 300
+expect message 0
+turn K3 1 300
+expect_out USB B7 1A 02
+# the glide: Mono only, then its switch and its time together
+turn K4 1 300
+expect message 1
+expect_no_out USB B7 41 01
+sysex F0 43 10 7F 1C 0C 31 17 1E 00 F7
+sysex F0 43 10 7F 1C 0C 31 17 1F 40 F7
+turn K3 -2 300
+expect_out USB B7 1A 00
+wait 500
+expect k4 0
+shot 1a-glide-off.png
+turn K4 3 300
+wait 60
+expect_out USB B7 41 01
+expect_out USB B7 05 03
+expect k4 3
+shot 1b-glide.png
+turn K4 -3 300
+wait 60
+expect_out USB B7 41 00
+expect_out USB B7 05 00
+expect k4 0
+# the keys play here
+key b0 down
+wait 60
+key b0 up
+wait 60
+expect_out USB 97 36 64
+expect m1 0
+# a drum: pitch by CC, voice and glide shown but fixed
+turn SELECT -7 100
+wait 1500
+expect track 1
+out
+turn K2 1 300
+expect_out USB B0 19 41
+turn K3 1 300
+expect_no_out USB B0 1A 02
+turn K4 1 300
+expect_no_out USB B0 41 01
+shot 2-drum.png
+# turned into a synth on the SEQTRAK: read again, and the voice can be set
+sysex_out
+sysex F0 43 10 7F 1C 0C 01 10 3C 02 F7
+wait 2500
+expect k1 2
+expect_sysex F0 43 30 7F 1C 0C 31 10 23 F7
+sysex F0 43 10 7F 1C 0C 31 10 23 01 F7
+wait 60
+out
+turn K3 -1 300
+expect_out USB B0 1A 00
+shot 3-drum-synth.png
+turn SELECT -1 200
+wait 1500
+# SAMPLER: the pitch of the sample chosen on EDIT
+sysex F0 43 10 7F 1C 0C 41 0A 4F 40 F7
+wait 60
+sysex_out
+turn K2 -1 300
+expect_sysex F0 43 10 7F 1C 0C 41 0A 4F 3F F7
+shot 4-sampler.png
+turn SELECT -1 200
+wait 200
+shot 5-dx.png
+# Mute & FX: the keys mute
+tap HOME
+wait 60
+expect sub 0
+shot 7-play.png
+tap HOME
+wait 60
+expect sub 1
+out
+key b0 down
+wait 60
+key b0 up
+wait 60
+expect_out USB B0 17 7F
+shot 6-mute.png
+expect tight 0
+
+# no effect name touches the title of Mute & FX
+expect fxfit 0

@@ -1,0 +1,149 @@
+# Track setup: a drum track's type, proposed by KNOB1 and confirmed by HOME held (app/type.c)
+wait 14000
+turn SELECT -6 100
+wait 1500
+expect track 2
+tap HOME
+tap HOME
+wait 300
+expect sub 2
+expect type 1
+# proposed, then left alone: nothing goes out, HOME turns the pages again
+turn K1 1 200
+expect typepick 3
+shot 1-kit.png
+wait 5200
+expect typepick 0
+expect retypes 0
+# back to what it is: nothing to confirm
+turn K1 1 200
+turn K1 -1 200
+expect typepick 0
+# HOME let go too soon, then another page, another track, PLAY: nothing goes out
+turn K1 2 200
+expect typepick 2
+press HOME
+wait 1500
+shot 2-holding.png
+release HOME
+wait 100
+expect sub 2
+expect typepick 2
+turn ALGO 1 100
+wait 60
+expect typepick 0
+turn ALGO -1 100
+wait 60
+turn K1 2 200
+turn SELECT 1 100
+wait 60
+expect typepick 0
+turn SELECT -1 100
+wait 300
+turn K1 2 200
+tap PLAY
+wait 60
+expect typepick 0
+expect playing 1
+turn K1 2 200
+expect typepick 0
+expect message 1
+tap PLAY
+wait 60
+expect retypes 0
+# confirmed: a synth, with its sounds, its families, its voice, its arpeggio
+turn K1 2 200
+expect typepick 2
+press HOME
+wait 2200
+release HOME
+wait 1500
+expect sub 2
+expect retypes 1
+expect type 2
+expect typepick 0
+wait 6000
+expect unread 0
+shot 3-synth.png
+expect snd 1
+out
+turn K3 -1 200
+expect_out USB B1 1A 00
+turn PRESET 1 100
+wait 300
+expect snd 2
+expect_out USB B1 00 3F
+expect_out USB B1 20 06
+expect_out USB C1 58 00
+wait 4000
+press OCT+
+wait 500
+key w1 down
+wait 40
+key w1 up
+wait 60
+shot 4-families.png
+release OCT+
+wait 300
+expect fam 2
+expect_out USB B1 20 07
+wait 4000
+expect unread 0
+tap ARP
+wait 300
+turn K1 1 200
+wait 100
+expect x315100 1
+shot 5-arp.png
+tap EDIT
+wait 1500
+expect sec 1
+shot 6-edit.png
+expect unread 0
+# the other drum tracks are still drums
+turn SELECT 1 100
+wait 1500
+expect type 1
+expect snd 249
+turn SELECT -1 100
+wait 1500
+# a kit: PRESETS does nothing
+tap HOME
+tap HOME
+tap HOME
+wait 100
+turn K1 -1 200
+expect typepick 3
+press HOME
+wait 2200
+release HOME
+wait 2500
+expect type 3
+shot 7-kit.png
+out
+turn PRESET 1 100
+wait 300
+expect message 1
+expect_no_out USB B1 00 3F
+# and a drum again
+turn K1 -1 200
+expect typepick 1
+press HOME
+wait 2200
+release HOME
+wait 6000
+expect type 1
+expect retypes 3
+expect snd 113
+expect unread 0
+expect wrong 0
+# not on the others
+turn SELECT 6 100
+wait 1000
+turn K1 1 200
+expect typepick 0
+turn SELECT 3 100
+wait 1000
+turn K1 1 200
+expect typepick 0
+expect tight 0

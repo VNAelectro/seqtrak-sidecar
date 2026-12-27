@@ -17,7 +17,6 @@ wait 60
 key b4 up
 wait 60
 expect_out USBH B4 17 7F
-tap HOME
 wait 60
 usbh midi B7 4A 21
 wait 40

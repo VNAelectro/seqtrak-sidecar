@@ -7,7 +7,7 @@
 #define FK_N 4096u
 static struct {
     int on, loss, init;
-    uint32_t rnd, n, w, r, gate, proj, salt[NT], load_at[NT], drop, asked;
+    uint32_t rnd, n, w, r, gate, proj, salt[NT], load_at[NT], drop, asked, retypes;
     struct { uint32_t a; int32_t v; } st[FK_N];        /* what was written */
     struct { uint32_t due; uint8_t n, d[40]; } q[64];
 } fk;
@@ -63,6 +63,7 @@ static int32_t fk_value(uint32_t p, uint32_t t, uint32_t a)   /* what the SEQTRA
         switch (p) {
         case P_VOL: return VOL[t];
         case P_PAN: return PAN[t];
+        case P_TYPE: return 1;
         case P_MUTE: return t == 2u || t == 5u;
         case P_PATT: return (int32_t)(t % 3u);
         case P_LEN: return t == 7u ? 32 : 16;
@@ -85,6 +86,8 @@ static int32_t fk_value(uint32_t p, uint32_t t, uint32_t a)   /* what the SEQTRA
     }
     if (p == P_CUT)
         return (int32_t)(h % 513u);
+    if (p == P_TYPE)
+        return t == 5u ? 2 : t == 6u ? 3 : 1;          /* PERC 1 made a synth, PERC 2 a kit */
     return p_min(p, t) + (int32_t)(h % (uint32_t)(p_max(p, t) - p_min(p, t) + 1));
 }
 static void fk_store(uint32_t a, int32_t v)
@@ -139,6 +142,24 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
     if (f[2] == 0x10) {                  /* a change */
         if (a == 0x000010u)
             fk.gate = f[9];
+        if (a == SX_AD(0x01, 0x33, 0x00)) {            /* another type. SIDECAR_FAKE_RETYPE: the result to give, -1: no answer */
+            const char *r = getenv("SIDECAR_FAKE_RETYPE");
+            int res = r ? atoi(r) : 0;
+            t = f[9];
+            fk.retypes++;
+            if (!res) {
+                fk.salt[t]++;
+                fk_clear(t, 0);
+                fk_store(SX_AD(0x01, 0x10, 0x3C) + (t << 8), f[10]);
+                d[0] = f[10];
+                fk_reply(SX_AD(0x01, 0x10, 0x3C) + (t << 8), d, 1);
+            }
+            d[0] = (uint8_t)t;
+            d[1] = (uint8_t)res;
+            if (res >= 0)
+                fk_reply(SX_AD(0x01, 0x33, 0x01), d, 2);
+            return;
+        }
         if ((p = fk_find(a, &t)) != 0 && is_fx(p) && !fx_nth(p)) {       /* another effect, its settings as it has them */
             uint32_t j, k = 0, x = fx_find(p, (uint32_t)f[9] << 7 | f[10]);
             for (j = 0; j < fk.n; j++)

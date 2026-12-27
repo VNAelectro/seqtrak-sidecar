@@ -43,7 +43,7 @@ The SEQTRAK comes in grey and orange, or in black. So does Sidecar: pick the the
 
 <table align="center">
 <tr>
-<td align="center"><img src="docs/images/theme-light.png" width="240" alt="Mix and mute page in the light theme: grey, with orange accents"></td>
+<td align="center"><img src="docs/images/theme-light.png" width="240" alt="Mute and FX page in the light theme: grey, with orange accents"></td>
 <td align="center"><img src="docs/images/theme-dark.png" width="240" alt="The same page in the dark theme: black, with orange accents"></td>
 </tr>
 <tr>
@@ -75,7 +75,7 @@ These follow the page you are on:
 | On the FM-1 | What it does |
 | --- | --- |
 | **KNOB1 to KNOB4** | Four settings, always shown at the bottom of the screen with their names and values. |
-| **The keyboard** | Plays the active track. On a few pages, its keys choose instead: tracks and mutes on Mix & mute, patterns on REC, and a sample, an FM operator or a sound layer on EDIT. |
+| **The keyboard** | Plays the active track. On a few pages, its keys choose instead: tracks and mutes on Mute & FX, patterns on REC, and a sample, an FM operator or a sound layer on EDIT. |
 
 Every section, page by page, with its screens: **[the menus](docs/MENUS.md)**.
 
@@ -83,18 +83,23 @@ Every section, page by page, with its screens: **[the menus](docs/MENUS.md)**.
 
 <table>
 <tr>
-<td width="260"><img src="docs/images/home-mix.png" width="240" alt="Mix and mute page: eleven tracks with their volumes, two muted"></td>
+<td width="260"><img src="docs/images/home-mix.png" width="240" alt="Mute and FX page: eleven tracks with their volumes, two muted"></td>
 <td><b>Mute like you mean it.</b> The 11 black keys are the 11 tracks. Lit: it plays. Blinking faintly: muted. The white keys choose
-the active track, and the knobs set its volume, pan, solo and pattern.</td>
+the active track, and the knobs set its cutoff, effect, delay and reverb.</td>
 </tr>
 <tr>
-<td><img src="docs/images/home-keys.png" width="240" alt="Keyboard page with cutoff, effect, delay and reverb"></td>
-<td><b>Play, and see what you turn.</b> The keyboard plays the active track; cutoff, effect, delay and reverb are under your fingers, with
+<td><img src="docs/images/home-keys.png" width="240" alt="Play page with volume, pan, pitch and solo"></td>
+<td><b>Play, and see what you turn.</b> The keyboard plays the active track; volume, pan, pitch and solo are under your fingers, with
 their names and values on screen.</td>
 </tr>
 <tr>
 <td><img src="docs/images/copy-step.png" width="240" alt="Pattern copy: a grid of tracks and patterns"></td>
 <td><b>Copy patterns without the guesswork.</b> Press REC: the screen shows tracks and patterns, and says what to press next.</td>
+</tr>
+<tr>
+<td><img src="docs/images/type-change.png" width="240" alt="Track setup: a drum track about to become a synth"></td>
+<td><b>Turn a drum track into a synth.</b> Up to seven more synth tracks, or a kit of seven sounds on one. It erases the track's patterns, so it
+asks first: hold HOME to confirm.</td>
 </tr>
 <tr>
 <td><img src="docs/images/edit-filter.png" width="240" alt="Editing the filter of a sound layer"></td>
@@ -132,7 +137,7 @@ M-VAVE's official updates put the original bootloader back: install m-bootloader
 1. Install the firmware, as above.
 2. Connect the FM-1 and the SEQTRAK with one USB-C cable (one that carries data, not only charge).
 3. SELECT chooses the track, ALGORITHM turns the pages, the four knobs on the right set what is on screen.
-4. Press HOME a second time: mutes.
+4. Press HOME a second time: mutes. A third time: the track's type and voice.
 
 > [!TIP]
 > **Out of sync?** I sometimes see MIDI sync problems between the two: values that no longer match, controls without effect.

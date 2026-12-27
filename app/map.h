@@ -4,6 +4,10 @@
  * The FM-1's fonts are ASCII only, so is the text on screen. */
 #pragma once
 
+/* a SysEx address from its three bytes, as Yamaha writes it. Needed for those in 01 xx xx: written as one number they look
+ * like the chip's registers to fm1-base's build, which refuses them in an app */
+#define SX_AD(ah, am, al) ((uint32_t)(ah) << 16 | (uint32_t)(am) << 8 | (uint32_t)(al))
+
 #define NT 11                            /* tracks */
 enum { T_DRUM, T_SYNTH, T_DX, T_SMP };
 typedef struct { const char *name, *tag; uint8_t type; uint16_t col, snd0, snd1, snd; } track_t;
@@ -25,12 +29,12 @@ static const track_t TRK[NT] = {
 /* ---- the parameters. K_CC: a = CC number. K_SX: a = SysEx address. K_LOC: stays in the FM-1.
  * In an address, F_PART puts the track number in the low nibble of the middle byte;
  * rb = read-back address (0: the SEQTRAK documents none, the value is unknown until the knob is turned). */
-enum { K_NONE, K_CC, K_SX, K_LOC };
+enum { K_NONE, K_CC, K_SX, K_LOC, K_RO };         /* K_RO: read from the SEQTRAK, never sent */
 enum { F_GLOB = 1, F_PART = 2, F_PAD = 4, F_SIZE2 = 8, F_POINT = 16, F_DX = 32, F_OP = 64,
        F_ELM = 128 };                    /* one layer of a drum or synth sound: deep.c */
 enum { V_NUM, V_SIGN64, V_SIGN, V_PAN, V_PCT, V_ONOFF, V_MODE, V_QUANT, V_KEY, V_WAVE, V_DEST, V_SPEED, V_ARP, V_FXT, V_FXP,
        V_SYNC, V_PLUS1, V_MEM, V_SCOPE,  V_USB, V_BPM, V_PMODE, V_THEME, V_VEL, V_ALERT, V_DXW, V_FBT, V_FQM,
-       V_NOTE, V_TENTH, V_TENTHS, V_KF, V_FREQ2, V_FREQ3, V_LDST, V_BOX };        /* then the lists of deep.h, from V_LISTS */
+       V_TYPE, V_GLS, V_NOTE, V_TENTH, V_TENTHS, V_KF, V_FREQ2, V_FREQ3, V_LDST, V_BOX };        /* then the lists of deep.h, from V_LISTS */
 typedef struct {
     const char *lab;
     uint8_t kind, fl, fmt;
@@ -49,7 +53,7 @@ enum {
     P_FXT, P_FX1, P_FX2, P_FX3, P_DLT, P_DL1, P_DL2, P_DL3, P_RVT, P_RV1, P_RV2, P_RV3,
     P_MXT, P_MX1, P_MX2, P_MX3, P_M2T, P_M21, P_M22, P_M23, P_M3T, P_M31, P_M32, P_M33, P_MS1, P_MS2, P_MS3,
     P_ARP, P_AGATE, P_ASPEED, P_SUST, P_ASWING, P_AOCT, P_AVEL, P_AQS,
-    P_PATT, P_LEN, P_SWING, P_QUANT, P_KEY, P_SCALE,
+    P_PATT, P_LEN, P_SWING, P_QUANT, P_KEY, P_SCALE, P_TYPE, P_GLS,
     P_PROJ, P_TEMPO, P_PVOL, P_PMODE, P_CLICK, P_SYNC, P_CLKOUT, P_CLKVOL, P_PADVEL,
     P_LWAVE, P_LDEST, P_LSPEED, P_LDEPTH, P_MEM, P_SCOPE, P_MORPH, P_RECALL,
     P_USB, P_READ, P_GLOW, P_THEME, P_VEL, P_VFIX, P_ALERT,
@@ -164,6 +168,10 @@ static const param_t PRM[NALL] = {
     [P_QUANT] = SX("Quantize", 0x00001Fu, F_GLOB, 0, 5, 3, 0, V_QUANT),
     [P_KEY] = SX("Key", 0x30407Fu, F_GLOB, 0, 11, 0, 64, V_KEY),
     [P_SCALE] = SX("Scale", 0x30407Eu, F_GLOB, 0, 7, 0, 0, V_PLUS1),
+    /* the track's type, as the SEQTRAK gives it: a drum track may have been turned into a kit or a synth */
+    [P_TYPE] = {"Type", K_RO, F_PART, V_TYPE, 1, 5, 1, 0, 0, SX_AD(0x01, 0x10, 0x3C)},
+    /* Track setup: glide's switch and its time in one, 0 being off (glide_get, glide_put in app.c) */
+    [P_GLS] = {"Glide", K_RO, F_PART, V_GLS, 0, 127, 0, 0, 0, 0},
     /* project and system */
     [P_PROJ] = LOC("Project", F_GLOB, 0, 7, 0, V_PLUS1),
     [P_TEMPO] = SX("Tempo", 0x304076u, F_GLOB | F_SIZE2, 5, 300, 120, 0, V_BPM),
@@ -194,13 +202,19 @@ static const param_t PRM[NALL] = {
 };
 
 /* ---- the pages: title, drawing, KNOB1 to KNOB4 */
-enum { G_TRACKS, G_MIX, G_EQ, G_ENV, G_DRUM, G_LFO, G_VOICE, G_FM, G_SMP, G_PEG, G_BARS, G_FXT, G_ARP, G_NOARP,
+enum { G_TRACKS, G_SETUP, G_MIX, G_EQ, G_ENV, G_DRUM, G_LFO, G_VOICE, G_FM, G_SMP, G_PEG, G_BARS, G_FXT, G_ARP, G_NOARP,
        G_PAT, G_KEY, G_BPM, G_SNAP, G_THEME, G_VEL, G_BATT, G_DLFO, G_OP, G_PENV, G_OPEG, G_COPY,
        G_XADSR, G_XAR, G_XFADSR, G_XFILT, G_XLFO, G_XUSER, G_XLAYER, G_XZONE, G_XAEG, G_XASCL, G_XPEG, G_XLFILT, G_XFEG, G_XFSCL, G_XLLFO };
 typedef struct { const char *title; uint8_t g; uint16_t k[5]; } page_t;
 #define SEC_OF(p) ((p)->k[4])            /* its group (deep.h), 0: none */
-static const page_t PG_HOME[] = {{"Keyboard", G_TRACKS, {P_CUT, P_FX1, P_DLY, P_REV}},
-                                 {"Mix & mute", G_TRACKS, {P_VOL, P_PAN, P_SOLO, P_PATT}}};
+#define HOME_MUTE 1u                     /* the page whose keys mute and choose the tracks */
+static const page_t PG_HOME[] = {{"Play", G_TRACKS, {P_VOL, P_PAN, P_PITCH, P_SOLO}},
+                                 {"Mute & FX", G_TRACKS, {P_CUT, P_FX1, P_DLY, P_REV}},
+                                 {"Track setup", G_SETUP, {P_TYPE, P_PITCH, P_MODE, P_GLS}}};
+/* SAMPLER: the pitch is each sample's own, the one chosen on EDIT */
+static const page_t PG_HOMES[] = {{"Play", G_TRACKS, {P_VOL, P_PAN, P_SPIT, P_SOLO}},
+                                  {"Mute & FX", G_TRACKS, {P_CUT, P_FX1, P_DLY, P_REV}},
+                                  {"Track setup", G_SETUP, {P_TYPE, P_SPIT, P_MODE, P_GLS}}};
 static const page_t PG_SEL[] = {{"Mixer", G_MIX, {P_VOL, P_PAN, P_REV, P_DLY}},
                                 {"Equalizer", G_EQ, {P_EQL, P_EQH, P_MUTE, P_SOLO}}};
 static const page_t PG_ENV[] = {{"Envelope + filter", G_ENV, {P_ATT, P_DEC, P_CUT, P_RES}}};
@@ -271,7 +285,10 @@ static const page_t *pages_of(uint32_t btn, uint32_t type, uint32_t *n)
         if (type == T_SYNTH || type == T_DX)
             return PAGES(PG_SEQ);
         return PAGES(PG_SEQD);
-    default: return PAGES(PG_HOME);
+    default:
+        if (type == T_SMP)
+            return PAGES(PG_HOMES);
+        return PAGES(PG_HOME);
     }
 }
 
@@ -285,7 +302,7 @@ static const char *const N_ONOFF[] = {"Off", "On"}, *const N_MODE[] = {"Mono", "
     *const N_ARP[] = {"Off", "Up", "Up 2 Oct", "Down", "Down 2 Oct", "Random", "Random 2 Oct", "Up/Down A", "Up/Down A 2 Oct",
                       "Up/Down B", "Up/Down B 2 Oct", "Thumb Up", "Unison", "Chord 1", "Chord 2", "As Played"},
     *const N_SYNC[] = {"Internal", "Auto"}, *const N_MEM[] = {"A", "B", "C", "D"}, *const N_SCOPE[] = {"Track", "Mix", "All"},
-    *const N_USB[] = {"Device", "Host"},
+    *const N_USB[] = {"Device", "Host"}, *const N_TYPE[] = {"Drum", "Synth", "Kit", "DX", "Sampler"},    /* the SEQTRAK's order */
     *const N_THEME[] = {"Light", "Dark"}, *const N_VEL[] = {"Fixed", "Touch"},
     *const N_DXW[] = {"Sine", "Tri", "Saw up", "Saw dn", "Square", "S&H 8", "S&H"}, *const N_FBT[] = {"Saw", "Square"},
     *const N_FQM[] = {"Ratio", "Fixed"};

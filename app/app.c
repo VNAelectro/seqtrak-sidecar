@@ -61,8 +61,24 @@ static uint32_t slot(uint32_t p, uint32_t t) { return PRM[p].fl & F_GLOB ? 0u : 
 static int16_t xval[NX];
 static uint8_t xknown[NX], xdirty[NX];
 static int32_t p_min(uint32_t p, uint32_t t), p_max(uint32_t p, uint32_t t);           /* fx.c */
-static int32_t get(uint32_t p, uint32_t t) { return p >= NP ? xval[p - NP] : val[slot(p, t)][p]; }
-static uint32_t is_known(uint32_t p, uint32_t t) { return p >= NP ? xknown[p - NP] : PRM[p].kind == K_LOC || known[slot(p, t)][p]; }
+/* a track's kind of sound: a drum track that the SEQTRAK has turned into a synth is a synth here too */
+static uint32_t ttype(uint32_t t) { return TRK[t].type == T_DRUM && known[t][P_TYPE] && val[t][P_TYPE] == 2 ? (uint32_t)T_SYNTH : TRK[t].type; }
+static uint32_t snd_lo(uint32_t t) { return ttype(t) == TRK[t].type ? TRK[t].snd0 : TRK[7].snd0; }      /* its sounds: SYNTH 1's */
+static uint32_t snd_hi(uint32_t t) { return ttype(t) == TRK[t].type ? TRK[t].snd1 : TRK[7].snd1; }
+/* P_GLS: glide's switch and its time in one. DX has no switch to read, only the time, and a time of 0 is off */
+static int glide_sw(uint32_t t) { return TRK[t].type == T_DX || val[t][P_GLIDE]; }
+static int32_t get(uint32_t p, uint32_t t)
+{
+    if (p == P_GLS)
+        return glide_sw(t) ? val[t][P_GLT] : 0;
+    return p >= NP ? xval[p - NP] : val[slot(p, t)][p];
+}
+static uint32_t is_known(uint32_t p, uint32_t t)
+{
+    if (p == P_GLS)                      /* switched off: its time does not matter */
+        return TRK[t].type != T_DX && !known[t][P_GLIDE] ? 0u : !glide_sw(t) || known[t][P_GLT];
+    return p >= NP ? xknown[p - NP] : PRM[p].kind == K_LOC || known[slot(p, t)][p];
+}
 
 /* a value chosen on the FM-1: kept, and to be sent */
 static void put(uint32_t p, uint32_t t, int32_t v)
@@ -133,7 +149,7 @@ void app_say(const char *a, const char *b)
 
 static const page_t *page_now(uint32_t *n)
 {
-    const page_t *p = pages_of(ui.page, TRK[ui.trk].type, n);
+    const page_t *p = pages_of(ui.page, ttype(ui.trk), n);
     if (ui.sub >= *n)
         ui.sub = 0;
     return &p[ui.sub];
@@ -210,13 +226,14 @@ static void settings_load(void)
     set.glow = (uint8_t)clamp(set.glow, 0, 2);
     set.pad = (uint8_t)clamp(set.pad, 1, 7);
     for (t = 0; t < NT; t++) {
-        set.snd[t] = (uint16_t)clamp(set.snd[t], TRK[t].snd0, TRK[t].snd1);
+        set.snd[t] = (uint16_t)clamp(set.snd[t], TRK[t].snd0, TRK[t].type == T_DRUM ? TRK[7].snd1 : TRK[t].snd1);   /* a drum may be a synth */
         for (i = 0; i < 4u; i++)
             set.lfo[t][i] = (uint8_t)clamp(set.lfo[t][i], 0, PRM[P_LWAVE + i].max);
     }
 }
 
 #include "family.c"
+#include "type.c"
 #include "keys.c"
 
 /* ------------------------------------------------------------- snapshots --- */
@@ -333,7 +350,7 @@ static void track_set(uint32_t t)
         ui.snd_t = 0;
         sound_send(ui.trk);
     }
-    if (ui.page == B_ARP || (ui.page == B_EDIT && TRK[t].type != TRK[ui.trk].type))
+    if (ui.page == B_ARP || (ui.page == B_EDIT && ttype(t) != ttype(ui.trk)))
         ui.sub = 0;                      /* other pages; two drums or two synths have the same: stay there */
     sx_burst = 1;
     (void)deep_flush();
@@ -406,6 +423,15 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
     int32_t v, span;
     if (p == P_NONE || (p == P_VFIX && set.vel_touch))                 /* the fixed level means nothing with Touch */
         return;
+    if (p == P_TYPE) {
+        type_turn(t, e);
+        return;
+    }
+    if (is_fixed(p, t)) {
+        if (p == P_GLS && is_synth(t))
+            app_say("GLIDE:", "MONO ONLY");
+        return;
+    }
     if (p == P_PMODE) {
         pmode_turn(e);
         return;
@@ -434,7 +460,13 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
             app_say("READING", "WAIT");
         return;
     }
-    put(p, t, v);
+    if (p == P_GLS) {
+        put(P_GLT, t, v);
+        if (!is_known(P_GLIDE, t) || get(P_GLIDE, t) != (v > 0))
+            put(P_GLIDE, t, v > 0);
+    } else {
+        put(p, t, v);
+    }
     switch (p) {                         /* what a local setting triggers */
     case P_LWAVE: case P_LDEST: case P_LSPEED: case P_LDEPTH:
         set.lfo[t][p - P_LWAVE] = (uint8_t)v;
@@ -506,8 +538,8 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
     }
 }
 
-/* HOME, Mix & mute: the keys mute and choose the tracks. On HOME's first page, Keyboard, they play */
-static uint32_t mute_keys(void) { return ui.page == B_HOME && ui.sub == 1u; }
+/* HOME, Mute & FX: the keys mute and choose the tracks. On HOME's other pages, they play */
+static uint32_t mute_keys(void) { return ui.page == B_HOME && ui.sub == HOME_MUTE; }
 static void mute_toggle(uint32_t t)
 {
     put(P_MUTE, t, !get(P_MUTE, t));
@@ -605,6 +637,8 @@ static void button_down(uint32_t b)
         oct_down(b);                     /* the octave, or the sound families (family.c) */
         break;
     default:
+        if (b == B_HOME && type_home())
+            break;                       /* Track setup: held, it changes the type */
         if (b == B_SAVE || b == B_GLO) {
             ui.hold_t = plat_ms() | 1u;
             ui.hold_b = b;
@@ -636,6 +670,7 @@ static void input(void)
         if ((btn >> k & 1u) && !(ui.btn >> k & 1u))
             button_down(k);
     ui.btn = btn;
+    type_run(now, btn);
     if (cp.rec && !(btn >> B_REC & 1u))
         copy_rec(0);
     oct_run(now, btn);
@@ -668,8 +703,8 @@ static void input(void)
         } else if (k == EN_PRESET) {
             if (oc.t && !oc.both)
                 fam_turn(e);
-            else
-                snd_choose((uint32_t)clamp(set.snd[ui.trk] + e * (fast < 35u ? 5 : 1), TRK[ui.trk].snd0, TRK[ui.trk].snd1), 120);
+            else if (snd_ok())
+                snd_choose((uint32_t)clamp(set.snd[ui.trk] + e * (fast < 35u ? 5 : 1), (int32_t)snd_lo(ui.trk), (int32_t)snd_hi(ui.trk)), 120);
         } else {
             knob(k - EN_K1, e, fast);
         }
@@ -794,7 +829,7 @@ void app_input_only(void) { pump(); }
 
 void app_frame(void)
 {
-    uint32_t now, tick;
+    uint32_t now, tick, n;
     pump();
     master_run(plat_ms());
     lights();
@@ -807,6 +842,7 @@ void app_frame(void)
         char t[64];
         t[0] = 0;
         text_cat(t, TRK[ui.trk].name);
+        text_cat(t, type_tag(ui.trk));
         text_cat(t, ". ");
         title_cat(t, page_now(&n)->title);
         ann_say(t, 0, ANN_NOW);
@@ -836,7 +872,7 @@ void app_frame(void)
     if (ui.redraw) {
         ui.redraw = 0;
         draw();
-    } else if (tick && ui.page == B_HOME && !oc.list) {
+    } else if (tick && page_now(&n)->g == G_TRACKS && !oc.list) {
         act_draw();
     }
 }
@@ -847,12 +883,23 @@ void app_frame(void)
 int app_expect(const char *what, int *got)
 {
     uint32_t n;
-    if (!strcmp(what, "unread"))         /* fake.c: settings not read, or wrong */
+    if (!strcmp(what, "fxfit")) {        /* Mute & FX: the effects whose name would touch the page's title */
+        uint32_t i;
+        *got = 0;
+        for (i = 0; i < NFX; i++)
+            *got += 226 - 33 - text_w(&FONT_XS, FXL[i].name) < 8 + text_w(&FONT_S, PG_HOME[HOME_MUTE].title) + 4;
+    } else if (!strcmp(what, "unread"))         /* fake.c: settings not read, or wrong */
         *got = fk_count(0);
     else if (!strcmp(what, "wrong"))
         *got = fk_count(1);
     else if (!strcmp(what, "track"))
         *got = (int)ui.trk + 1;
+    else if (!strcmp(what, "type"))      /* 1 drum, 2 synth, 3 kit, 4 DX, 5 sampler, 0: not read */
+        *got = (int)type_of(ui.trk);
+    else if (!strcmp(what, "retypes"))   /* how many changes of type the simulated SEQTRAK was sent */
+        *got = (int)fk.retypes;
+    else if (!strcmp(what, "typepick"))  /* the type proposed, or on its way */
+        *got = ty.pick;
     else if (!strcmp(what, "page"))
         *got = (int)ui.page;
     else if (!strcmp(what, "sub"))
@@ -870,7 +917,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "fam"))       /* the active track's sound family, 1..15 */
         *got = (int)fam_of(ui.trk) + 1;
     else if (!strcmp(what, "snd"))       /* the sound's place in its type's list, from 1 */
-        *got = set.snd[ui.trk] - TRK[ui.trk].snd0 + 1;
+        *got = set.snd[ui.trk] - (int)snd_lo(ui.trk) + 1;
     else if (!strcmp(what, "famlist"))
         *got = oc.list;
     else if (!strcmp(what, "oct"))
@@ -910,8 +957,8 @@ int app_expect(const char *what, int *got)
         for (t = 0; t < NT; t++)
             for (i = 1; i < sizeof SEC / sizeof SEC[0] && deep_trk(t); i++) {
                 char b[48] = "";
-                title_cat(b, SEC[i]);
-                *got += 171 - 15 - text_w(&FONT_XS, b) < 8 + text_w(&FONT_B, TRK[t].name) + 5;
+                sec_text(b, t, i);
+                *got += 171 - 15 - text_w(&FONT_XS, b) < 8 + name_w(t) + 5;
             }
     }
     else if (!strcmp(what, "boot"))

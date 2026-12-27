@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.0
+- HOME now has three pages. Play: the keyboard, with volume, pan, pitch and solo. Mute & FX: the mutes and the choice of the track, with
+  cutoff, track effect, delay and reverb. Track setup: type, pitch, voice and glide.
+- Track setup can turn a drum track into a synth, a kit, or a drum again (SEQTRAK OS 2.00). It erases the track's patterns, so it
+  asks first: hold HOME for 2 seconds to confirm.
+- A drum track turned into a synth, here or on the SEQTRAK, gets the synths' sounds, families, EDIT pages, arpeggio, voice and glide.
+- The top bar gives the new type after the name: PERC 1 (SYNTH), PERC 1 (KIT).
+- Pitch now works on SYNTH 1, SYNTH 2 and DX too, and on the SAMPLER for the chosen sample.
+- Glide is one knob on Track setup, from Off to 127. It only works in Mono.
+- Pattern left HOME: it is on SEQ, Pattern.
+
 ## 0.13.2
 - The FM-1 now connects to the SEQTRAK through a USB hub. With a power bank on the hub's power input, both stay powered for
   longer sessions. Connect only one MIDI device to the hub, the FM-1: the SEQTRAK only takes the first one plugged in.

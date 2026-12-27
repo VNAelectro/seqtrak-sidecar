@@ -15,8 +15,9 @@ Every page of Sidecar, with what KNOB1 to KNOB4 set on it.
 ```text
 SEQTRAK Sidecar
 ├─ HOME
-│  ├─ Keyboard                Cutoff · Effect · Delay · Reverb
-│  └─ Mix & mute              Volume · Pan · Solo · Pattern
+│  ├─ Play                    Volume · Pan · Pitch · Solo
+│  ├─ Mute & FX               Cutoff · Effect · Delay · Reverb
+│  └─ Track setup             Type · Pitch · Voice · Glide
 ├─ SEL
 │  ├─ Mixer                   Volume · Pan · Reverb · Delay
 │  └─ Equalizer               EQ low · EQ high · Mute · Solo
@@ -91,16 +92,18 @@ SEQTRAK Sidecar
 
 The pictures below come from the simulator, with a made-up project.
 
-## HOME: play, and mute
+## HOME: play, mute, set up
 
-![Keyboard, and Mix & mute](images/menus/home.png)
+![Play, Mute & FX, Track setup](images/menus/home.png)
 
 | Page | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
 | --- | --- | --- | --- | --- |
-| **Keyboard** | Cutoff | Effect | Delay | Reverb |
-| **Mix & mute** | Volume | Pan | Solo | Pattern |
+| **Play** | Volume | Pan | Pitch | Solo |
+| **Mute & FX** | Cutoff | Effect | Delay | Reverb |
+| **Track setup** | Type | Pitch | Voice | Glide |
 
-On Keyboard, the keys play the active track. On Mix & mute, the black keys mute and white keys 1 to 11 choose the track.
+On Play and Track setup, the keys play the active track. On Mute & FX, the black keys mute and white keys 1 to 11 choose the track.
+Type is for KICK to PERC 2, and asks for a confirmation: HOME held for 2 seconds. Voice is for synths and DX, Glide too, in Mono. [More about Track setup](MANUAL.md#track-setup).
 
 ## SEL: the mix
 
@@ -144,7 +147,7 @@ The LFO is computed by the FM-1, one per track.
 
 What EDIT shows depends on the active track.
 
-### SYNTH 1 and SYNTH 2
+### SYNTH 1 and SYNTH 2, and a drum track turned into a synth
 
 58 pages in 10 groups. **EDIT again**: the next group. **ALGORITHM**: the next page. On the Layer groups, white keys 1 to 8 choose the layer.
 
@@ -359,7 +362,7 @@ White keys 1 to 7 choose the sample.
 | **Arpeggio** | Type | Gate | Speed | Sustain |
 | **Arpeggio, feel** | Swing | Octaves | Velocity | Quant. |
 
-On SYNTH 1, SYNTH 2 and DX only.
+On SYNTH 1, SYNTH 2 and DX, and on a drum track turned into a synth.
 
 ## SEQ: the pattern
 
