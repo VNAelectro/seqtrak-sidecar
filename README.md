@@ -53,6 +53,29 @@ The SEQTRAK comes in grey and orange, or in black. So does Sidecar: pick the the
 
 ## What it does
 
+### The controls
+
+These never change, whatever is on screen:
+
+| On the FM-1 | What it does |
+| --- | --- |
+| **MASTER** | The SEQTRAK's volume. It takes over only when it passes the current volume, so the sound never jumps. |
+| **SELECT** | Chooses the active track, one of the 11. |
+| **PRESETS** | Chooses the active track's sound. Hold **OCT−** or **OCT+** to go straight to a family of sounds: kicks, basses, pads... |
+| **ALGORITHM** | Turns the pages of the current section. |
+| **The 12 buttons** under the knobs | One section each: HOME, SEL, FX, ENV, LFO, EDIT, ARP, SEQ, GLO, SAVE, and REC for pattern copy. The twelfth, PLAY, starts and stops. |
+
+These follow the page you are on:
+
+| On the FM-1 | What it does |
+| --- | --- |
+| **KNOB1 to KNOB4** | Four settings, always shown at the bottom of the screen with their names and values. |
+| **The keyboard** | Plays the active track. On a few pages, its keys choose instead: tracks and mutes on Mix & mute, patterns on REC, and a sample, an FM operator or a sound layer on EDIT. |
+
+Every section, page by page, with its screens: **[the menus](docs/MENUS.md)**.
+
+### What you can do with them
+
 <table>
 <tr>
 <td width="260"><img src="docs/images/home-mix.png" width="240" alt="Mix and mute page: eleven tracks with their volumes, two muted"></td>
