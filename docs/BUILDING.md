@@ -59,6 +59,8 @@ loses up to a quarter of the messages. GitHub runs all of them on every push (`t
 | `app/activity.c` | the activity bars |
 | `app/family.c` | the sound families, and OCT |
 | `app/battery.c` | the two batteries: levels, time left, alerts |
+| `app/usbstat.c` | the USB counters of the Connection page, the last request, and the new tries |
+| `patches/usb-address.patch` | one change to fm1-base's USB driver, made by `build.sh`: the address is taken at once |
 | `app/keys.c` | the keys' velocity |
 | `app/sample.c` | the sample, or the DX operator, being edited |
 | `app/copy.c` | pattern copy, 3 or 6 patterns |

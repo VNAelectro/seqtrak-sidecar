@@ -6,7 +6,8 @@ H=app/build/host/sidecar_host
 [ -x $H ] || ./build.sh --host || exit 1
 F=0
 if python3 tests/check_registers.py; then echo "ok    registers"; else echo "FAIL  registers"; F=1; fi
-for s in boot basic activity family home mute_leds copy master host_usb sampler_snap sample keys dx deep algorithms theme screens screens_dark; do
+if ${CC:-cc} -std=c11 -O1 -w -D_GNU_SOURCE -Ibase/bsp/chip tests/usb_address_test.c -o app/build/usb_address_test -lm && app/build/usb_address_test > app/build/usb_address_test.log; then echo "ok    usb_address"; else echo "FAIL  usb_address"; F=1; fi
+for s in boot basic activity family home mute_leds copy master usb host_usb sampler_snap sample keys dx deep algorithms theme screens screens_dark; do
     mkdir -p app/build/tests/$s
     if FM1B_FLASH= $H tests/$s.txt app/build/tests/$s > app/build/tests/$s.log 2>&1; then echo "ok    $s"; else echo "FAIL  $s"; grep -i fail app/build/tests/$s.log | head -20; F=1; fi
 done

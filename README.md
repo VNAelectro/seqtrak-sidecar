@@ -33,8 +33,8 @@ hub, no MIDI interface, no power supply**. Both have a built-in battery: play on
 screen always shows how much is left in both.
 
 > [!NOTE]
-> The SEQTRAK also powers the FM-1 through this cable, so its battery runs down faster. **Start with a fully charged FM-1**, or use a USB-C
-> hub with a charger for long sessions: [how to get the most out of the batteries](docs/MANUAL.md#getting-the-most-out-of-the-batteries).
+> The SEQTRAK also powers the FM-1 through this cable, so its battery runs down faster. **Start with a fully charged FM-1**, or try a USB-C
+> hub with a charger for long sessions (not every hub works): [how to get the most out of the batteries](docs/MANUAL.md#getting-the-most-out-of-the-batteries).
 
 ## Two looks, like the SEQTRAK
 

@@ -1,12 +1,13 @@
 # SEQTRAK Sidecar: the manual
 
-For version 0.13.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
+For version 0.13.2. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
 
 - [Connecting](#connecting)
 - [If the two get out of step](#if-the-two-get-out-of-step)
 - [Controls](#controls)
 - [The two batteries](#the-two-batteries)
 - [Getting the most out of the batteries](#getting-the-most-out-of-the-batteries)
+- [Through a USB hub](#through-a-usb-hub)
 - [Light or dark](#light-or-dark)
 - [Sound families](#sound-families)
 - [How hard the keys play](#how-hard-the-keys-play)
@@ -130,7 +131,8 @@ SEQTRAK app nor any known MIDI message turns this off, and Sidecar cannot refuse
    should take less, though never nothing. This keeps the single cable: the best choice on the move.
 2. **For a long session, use a USB-C hub and a charger or a power bank.** This is what Yamaha recommends to charge the SEQTRAK while
    a MIDI device is connected. Plug the SEQTRAK, the FM-1 and the charger into the hub, the charger into its power input (often marked PD).
-   Yamaha asks for a USB Power Delivery charger, 4.8 to 5.2 V, 1.5 A or more. Not every hub works with every device: try yours before a gig.
+   Yamaha asks for a USB Power Delivery charger, 4.8 to 5.2 V, 1.5 A or more. **Try it at home first**: with one hub at
+   least, the SEQTRAK saw a MIDI keyboard but not the FM-1. [What to check](#through-a-usb-hub).
 
 Good to know:
 
@@ -138,6 +140,27 @@ Good to know:
 - On the SEQTRAK, hold ALL and PLAY: its eight lights show the charge, cyan while it charges, white otherwise.
 - When the SEQTRAK is low (two lights or fewer), it stops powering the FM-1, which goes on with its own battery. One more reason to start
   with a full FM-1.
+
+## Through a USB hub
+
+If the FM-1 works on a direct cable but not through a hub:
+
+- USB, on GLO's Connection page, must be on Device: the SEQTRAK is the host.
+- Use a port of the hub that carries data, with a data cable. A USB-C port marked PD often only takes power.
+- Start with the FM-1 alone on the hub, then add the others.
+
+While no SEQTRAK is found, the Connection page counts what the USB does since power-on:
+
+| Bus resets | Requests | What it means |
+| --- | --- | --- |
+| 0 | 0 | nothing sees the FM-1: the port, the cable or the hub |
+| more | 0 | it is seen, but the talk never starts |
+| more | more | the SEQTRAK reads what the FM-1 is, then does not take it |
+
+New tries: after ten quiet seconds, the FM-1 leaves the USB and comes back by itself, as if unplugged and plugged again.
+
+Last: the last thing asked. "read" is a question about what the FM-1 is; "address" is the number it is given, "ok" once it has
+taken it, "wait" before.
 
 ## Light or dark
 

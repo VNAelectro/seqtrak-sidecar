@@ -148,6 +148,7 @@ static void ask(uint32_t p, uint32_t t);           /* read.c */
 #include "sample.c"
 #include "deep.c"
 #include "battery.c"
+#include "usbstat.c"
 #include "read.c"
 #ifdef PLAT_HOST
 #include "fake.c"
@@ -799,6 +800,7 @@ void app_frame(void)
     lights();
     now = plat_ms();
     bat_run(now);
+    ub_run(now);
     tick = act_run(now);
     if (ann_on() && ann_where()) {
         uint32_t n;
@@ -892,6 +894,8 @@ int app_expect(const char *what, int *got)
         *got = is_fx(p) && is_known(p, ui.trk) ? (int)fx_code((uint32_t)get(p, ui.trk)) : -1;
     } else if (!strcmp(what, "batt"))      /* the SEQTRAK's battery, -1: not read */
         *got = bat.sq;
+    else if (!strcmp(what, "usbtries"))  /* times the FM-1 left the bus and came back */
+        *got = (int)ub.tries;
     else if (!strcmp(what, "battdir"))   /* 1: it charges, -1: it runs down */
         *got = bat.dir;
     else if (!strcmp(what, "battleft"))  /* minutes left, -1: not known */

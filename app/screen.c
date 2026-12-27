@@ -1109,7 +1109,15 @@ static void draw(void)
         cv_text(66, 6 + (int32_t)i * 16, &FONT_XS, SAY[n ? 1 : set.alert ? 0 : 2][i], TX2);
     if (n < 2u)
         cv_rect(60, 6, 1, 52, RULE);
-    for (i = 0; i < (n < 2u ? 1u : 4u); i++) {
+    if (pg->k[0] == P_USB && !linked() && !set.usb_host) {             /* no SEQTRAK: how far the USB gets */
+        for (i = 0; i < 4u; i++) {
+            ub_text(i, b);
+            cv_text(128, 3 + (int32_t)i * 15, &FONT_XS, b, TX2);
+        }
+        cv_rect(120, 6, 1, 52, RULE);
+        n = 3u;
+    }
+    for (i = 0; i < (n < 2u ? 1u : n == 3u ? 2u : 4u); i++) {
         uint32_t p = pg->k[i];
         int32_t x0 = 6 + (int32_t)i * 60, w;
         const char *lab = PRM[p].lab;
