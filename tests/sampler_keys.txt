@@ -1,0 +1,139 @@
+# EDIT on SAMPLER: the first C, then C#, D, D#, E, F, F#, choose and play samples 1 to 7; the keys beside them do nothing
+wait 5500
+turn SELECT 3 100
+wait 500
+expect track 11
+# the same keys play the same notes on Play, octave 0
+out
+key w4 down
+wait 60
+key w4 up
+wait 60
+expect_out USB 9A 3C 64
+out
+key b3 down
+wait 60
+key b3 up
+wait 60
+expect_out USB 9A 3D 64
+out
+key w5 down
+wait 60
+key w5 up
+wait 60
+expect_out USB 9A 3E 64
+out
+key b4 down
+wait 60
+key b4 up
+wait 60
+expect_out USB 9A 3F 64
+out
+key w6 down
+wait 60
+key w6 up
+wait 60
+expect_out USB 9A 40 64
+out
+key w7 down
+wait 60
+key w7 up
+wait 60
+expect_out USB 9A 41 64
+out
+key b5 down
+wait 60
+key b5 up
+wait 60
+expect_out USB 9A 42 64
+tap EDIT
+wait 100
+out
+key b5 down
+wait 60
+key b5 up
+wait 60
+expect_out USB 9A 42 64
+expect sample 7
+out
+key w4 down
+wait 60
+key w4 up
+wait 60
+expect_out USB 9A 3C 64
+expect sample 1
+out
+key b3 down
+wait 60
+key b3 up
+wait 60
+expect_out USB 9A 3D 64
+expect sample 2
+out
+key w5 down
+wait 60
+key w5 up
+wait 60
+expect_out USB 9A 3E 64
+expect sample 3
+out
+key b4 down
+wait 60
+key b4 up
+wait 60
+expect_out USB 9A 3F 64
+expect sample 4
+out
+key w6 down
+wait 60
+key w6 up
+wait 60
+expect_out USB 9A 40 64
+expect sample 5
+out
+key w7 down
+wait 60
+key w7 up
+wait 60
+expect_out USB 9A 41 64
+expect sample 6
+# B below and G above, and the first white keys
+out
+key w3 down
+wait 60
+key w3 up
+wait 60
+expect_no_out USB 9A 3B 64
+expect sample 6
+out
+key w8 down
+wait 60
+key w8 up
+wait 60
+expect_no_out USB 9A 43 64
+expect sample 6
+out
+key w0 down
+wait 60
+key w0 up
+wait 60
+expect_no_out USB 9A 3C 64
+expect sample 6
+out
+key b0 down
+wait 60
+key b0 up
+wait 60
+expect_no_out USB 9A 3D 64
+expect sample 6
+# the octave does not move them
+tap OCT+
+wait 100
+out
+key w4 down
+wait 60
+key w4 up
+wait 60
+expect_out USB 9A 3C 64
+expect sample 1
+shot edit.png

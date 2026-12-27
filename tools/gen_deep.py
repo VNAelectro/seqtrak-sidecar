@@ -98,7 +98,7 @@ SECTIONS = [
         (YD, "LFO fades", "XLFO", [f("LDEL", "Delay", 0x05, N), f("LFIN", "Fade in", 0x06, N), f("LHLD", "Hold", 0x07, ("NUM", 0, 127, 127)), f("LFOU", "Fade out", 0x08, ("NUM", 0, 127, 64))]),
         (YD, "LFO start", "XLFO", [f("LRST", "Restart", 0x09, enum("RESET", 2)), f("LPLY", "Play", 0x0A, enum("PLAY1")),
                                    f("LPHA", "Phase", 0x00, enum("PHASE")), f("LRND", "Random", 0x26, N)]),
-        (YD, "LFO targets 1 and 2", "BARS", [f("LDS1", "Target 1", 0x0B, ("LDST", 0, 68, 64)), f("LDP1", "Depth 1", 0x0C, N),
+        (YD, "LFO targets 1, 2", "BARS", [f("LDS1", "Target 1", 0x0B, ("LDST", 0, 68, 64)), f("LDP1", "Depth 1", 0x0C, N),
                                              f("LDS2", "Target 2", 0x0E, ("LDST", 0, 68, 65)), f("LDP2", "Depth 2", 0x0F, N)]),
         (YD, "LFO target 3", "BARS", [f("LDS3", "Target 3", 0x11, ("LDST", 0, 68, 66)), f("LDP3", "Depth 3", 0x12, N),
                                       f("LSTP", "Steps", 0x14, enum("STEPS", 6)), f("LSLO", "Slope", 0x15, enum("SLOPE"))]),
@@ -107,9 +107,9 @@ SECTIONS = [
         (YD, "EQ low", "BARS", [c("Q2LT", "Type", 0x45, enum("EQT", 3)), c("Q2LF", "Freq.", 0x46, fr(F2, 63, 18000, 102)), "P_EQL", c("Q2LQ", "Q", 0x49, ("TENTH", 1, 120, 1))]),
         (YD, "EQ high", "BARS", [c("Q2HT", "Type", 0x4A, enum("EQT", 4)), c("Q2HF", "Freq.", 0x4B, fr(F2, 63, 18000, 144)), "P_EQH", c("Q2HQ", "Q", 0x4E, ("TENTH", 1, 120, 1))]),
         (YD, "EQ out and effect", "BARS", [c("Q2OG", "EQ out", 0x4F, G24), c("FXSW", "Effect", 0x29, enum("FXSW") + (2,))]),
-        (YD, "3-band EQ low, high", "BARS", [c("Q3LF", "Low freq.", 0x39, fr(F3, 50.1, 2000, 111)), c("Q3LG", "Low gain", 0x3B, G32),
+        (YD, "3-band low, high", "BARS", [c("Q3LF", "Low freq.", 0x39, fr(F3, 50.1, 2000, 111)), c("Q3LG", "Low gain", 0x3B, G32),
                                              c("Q3HF", "High freq.", 0x41, fr(F3, 503.8, 14000, 157)), c("Q3HG", "High gain", 0x43, G32)]),
-        (YD, "3-band EQ mid", "BARS", [c("Q3MF", "Mid freq.", 0x3D, fr(F3, 139.7, 10100, 141)), c("Q3MG", "Mid gain", 0x3F, G32), c("Q3MQ", "Mid Q", 0x40, ("NUM", 0, 31, 0))]),
+        (YD, "3-band mid", "BARS", [c("Q3MF", "Mid freq.", 0x3D, fr(F3, 139.7, 10100, 141)), c("Q3MG", "Mid gain", 0x3F, G32), c("Q3MQ", "Mid Q", 0x40, ("NUM", 0, 31, 0))]),
     ]),
     ("Layer #", [
         (YD, "Layer #", "XLAYER", [a("ON", "Layer", 0x00, ONOFF(1)), a("LEV", "Level", 0x2E, ("NUM", 0, 127, 100)), a("PAN", "Pan", 0x0B, ("PAN", 1, 127, 64)), a("LGAT", "Gate mode", 0x08, enum("LAYGATE"))]),
@@ -118,15 +118,15 @@ SECTIONS = [
         (YD, "Layer # playing", "BARS", [a("XFAD", "Vel xfade", 0x14, N), a("XA", "Plays on", 0x0F, enum("XA")), a("ALTG", "Alt group", 0x0A, N), a("INS", "Effect", 0x18, enum("INS", 1))]),
         (YD, "Layer # delay", "BARS", [a("KDEL", "Key delay", 0x15, N), a("KSYN", "Sync", 0x16, ONOFF()), a("KTMP", "Tempo", 0x2B, ("TEMPO", 5, 21, 11))]),
         (YD, "Layer # pan moves", "BARS", [a("PRND", "Random", 0x0C, N), a("PALT", "Alternate", 0x0D, S), a("PSCL", "By key", 0x0E, S)]),
-        (YD, "Layer # level by touch", "BARS", [a("LVS", "Vel sens", 0x2F, ("SIGN64", 0, 127, 84)), a("LVO", "Vel offset", 0x30, N), a("LVC", "Vel curve", 0x31, ("NUM", 0, 4, 3)), a("LKF", "By key", 0x4D, S)]),
+        (YD, "Layer # by touch", "BARS", [a("LVS", "Vel sens", 0x2F, ("SIGN64", 0, 127, 84)), a("LVO", "Vel offset", 0x30, N), a("LVC", "Vel curve", 0x31, ("NUM", 0, 4, 3)), a("LKF", "By key", 0x4D, S)]),
     ]),
     ("Layer # amp", [
         (YD, "Amp times", "XAEG", [a("AT1", "Attack", 0x33, N), a("AT2", "Decay 1", 0x34, ("NUM", 0, 127, 64)), a("AT3", "Decay 2", 0x35, ("NUM", 0, 127, 64)), a("AT4", "Release", 0x37, ("NUM", 0, 127, 20))]),
         (YD, "Amp levels", "XAEG", [a("AL1", "Start", 0x38, N), a("AL2", "Atk lvl", 0x39, ("NUM", 0, 127, 127)), a("AL3", "Dec 1 lvl", 0x3A, ("NUM", 0, 127, 127)), a("AL4", "Dec 2 lvl", 0x3B, ("NUM", 0, 127, 127))]),
-        (YD, "Amp times, by touch", "BARS", [a("ASEG", "Acts on", 0x3D, enum("SEG", 4)), a("AVS", "Vel sens", 0x3E, S), a("AKS", "By key", 0x3F, S), a("AKC", "Center", 0x40, ("NOTE", 0, 127, 24))]),
+        (YD, "Amp times, touch", "BARS", [a("ASEG", "Acts on", 0x3D, enum("SEG", 4)), a("AVS", "Vel sens", 0x3E, S), a("AKS", "By key", 0x3F, S), a("AKC", "Center", 0x40, ("NOTE", 0, 127, 24))]),
         (YD, "Release and pedal", "BARS", [a("HDS", "Half pedal", 0x2C, ONOFF()), a("HDT", "Pedal time", 0x36, ("NUM", 0, 127, 127)), a("AKR", "Rel key", 0x4E, ("NUM", 0, 127, 64))]),
-        (YD, "Level by key, points", "XASCL", bp(a, "LB", 0x41)),
-        (YD, "Level by key, offsets", "XASCL", four(a, "LO", OF4, 0x45, 2, W)),
+        (YD, "Level key points", "XASCL", bp(a, "LB", 0x41)),
+        (YD, "Level key offsets", "XASCL", four(a, "LO", OF4, 0x45, 2, W)),
     ]),
     ("Layer # pitch", [
         (YD, "Pitch", "BARS", [a("CTUN", "Coarse", 0x4F, G24), a("FTUN", "Fine", 0x50, S), a("RPIT", "Random", 0x53, N), a("PVEL", "By vel", 0x51, S)]),
@@ -146,8 +146,8 @@ SECTIONS = [
         (YD, "Filter env release", "XFEG", [b("FT5", "Release", 0x12, ("NUM", 0, 127, 80)), b("FL5", "Rel lvl", 0x1B, W), b("FEGD", "Env depth", 0x1D, ("SIGN64", 0, 127, 104))]),
         (YD, "Filter env by touch", "BARS", [b("FSEG", "Acts on", 0x1E, enum("SEG", 4)), b("FTV", "Time vel", 0x1F, S), b("FDV", "Depth vel", 0x20, S), b("FDC", "Vel curve", 0x21, ("NUM", 0, 4, 2))]),
         (YD, "Filter env by key", "BARS", [b("FTK", "Time key", 0x22, S), b("FTC", "Center", 0x23, ("NOTE", 0, 127, 24))]),
-        (YD, "Cutoff by key, points", "XFSCL", bp(b, "FB", 0x24)),
-        (YD, "Cutoff by key, offsets", "XFSCL", four(b, "FO", OF4, 0x28, 2, W)),
+        (YD, "Cutoff key points", "XFSCL", bp(b, "FB", 0x24)),
+        (YD, "Cutoff key offsets", "XFSCL", four(b, "FO", OF4, 0x28, 2, W)),
     ]),
     ("Layer # EQ", [
         (YD, "Layer EQ", "BARS", [b("EQT", "Type", 0x32, enum("EQL")), b("EQQ", "Q", 0x33, ("NUM", 0, 31, 0))]),
@@ -232,6 +232,12 @@ for w, n in ((Y, "DEEP_SYNTH"), (D, "DEEP_DRUM")):
     for s, t, g, ks in pages[w]:
         ks = ks + ["P_NONE"] * (4 - len(ks))
         o.append(f'    {{"{t}", G_{g}, {{{", ".join(ks)}, {s}}}}}, \\')
+# a kit: the drums' pages, but the first about a layer lists the seven sounds, with what the SEQTRAK's own knobs set for each
+o += ["", "#define DEEP_KIT \\"]
+i = next(i for i, x in enumerate(o) if x == "#define DEEP_DRUM \\")
+drum = o[i + 1:len(o) - 2]
+assert sum("G_XLAYER" in x for x in drum) == 1 and len(drum) == len(pages[D])
+o += ['    {"Kit sounds", G_XLAYER, {P_PITCH, X_LEV, X_PAN, P_DEC, 5}}, \\' if "G_XLAYER" in x else x for x in drum]
 o.append("")
 Path(__file__).resolve().parent.parent.joinpath("app/deep.h").write_text("\n".join(o) + "\n")
 print(len(params), "settings;", {("synth" if w == Y else "drum"): len(p) for w, p in pages.items()}, "pages")

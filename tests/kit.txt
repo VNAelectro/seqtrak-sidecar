@@ -1,0 +1,300 @@
+# a drum track turned into a kit: C to F# on EDIT choose and play its seven sounds, PRESETS changes the one chosen (app/kit.c)
+wait 14000
+turn SELECT -2 100
+wait 1500
+expect track 6
+tap HOME
+tap HOME
+wait 100
+turn K1 1 200
+expect typepick 3
+press HOME
+wait 2200
+release HOME
+wait 4000
+expect type 3
+expect unread 0
+# EDIT opens on the seven sounds
+tap EDIT
+wait 1000
+expect sec 5
+expect sqfit 0
+shot 0-kit.png
+# the seven sounds a new kit has: the first of seven families
+out
+key b3 down
+wait 60
+key b3 up
+wait 60
+expect_out USB 95 3D 64
+expect layer 2
+expect snd 113
+out
+key w5 down
+wait 60
+key w5 up
+wait 60
+expect_out USB 95 3E 64
+expect layer 3
+expect snd 249
+out
+key b4 down
+wait 60
+key b4 up
+wait 60
+expect_out USB 95 3F 64
+expect layer 4
+expect snd 312
+out
+key w6 down
+wait 60
+key w6 up
+wait 60
+expect_out USB 95 40 64
+expect layer 5
+expect snd 385
+out
+key w7 down
+wait 60
+key w7 up
+wait 60
+expect_out USB 95 41 64
+expect layer 6
+expect snd 549
+out
+key b5 down
+wait 60
+key b5 up
+wait 60
+expect_out USB 95 42 64
+expect layer 7
+expect snd 457
+out
+key w4 down
+wait 60
+key w4 up
+wait 60
+expect_out USB 95 3C 64
+expect layer 1
+expect snd 1
+# the others do nothing
+out
+key w8 down
+wait 60
+key w8 up
+wait 60
+expect_no_out USB 95 43 64
+expect layer 1
+wait 3000
+shot 1-one.png
+# PRESETS on the third: bank 32 + track, on channel 3
+key w5 down
+wait 60
+key w5 up
+wait 60
+out
+turn PRESET 4 100
+wait 40
+shot 2-turned.png
+wait 300
+expect snd 253
+expect_out USB B2 00 25
+expect_out USB B2 20 01
+expect_out USB C2 7C 00
+expect_no_out USB B5 00 3F
+wait 3000
+expect unread 0
+# just turned, then another key: it goes to the one that was left
+out
+turn PRESET 1 10
+key w6 down
+wait 60
+key w6 up
+wait 300
+expect_out USB B2 20 01
+expect_out USB C2 7D 00
+expect layer 5
+expect snd 385
+key w5 down
+wait 60
+key w5 up
+wait 60
+expect snd 254
+# a family: held OCT, white key 1
+press OCT+
+wait 500
+key w0 down
+wait 40
+key w0 up
+wait 60
+shot 3-families.png
+out
+wait 300
+release OCT+
+wait 60
+expect snd 1
+# the layer's own settings, the same keys
+wait 1500
+expect layer 3
+shot 4-layer.png
+key w0 down
+wait 60
+key w0 up
+expect layer 3
+# turned on the SEQTRAK: sound 3, then sound 7
+midi B2 00 25
+midi B2 20 00
+midi C2 05 00
+wait 100
+expect snd 6
+midi B6 00 25
+midi B6 20 03
+midi C6 7F 00
+wait 100
+expect snd 6
+key b5 down
+wait 60
+key b5 up
+wait 60
+expect layer 7
+expect snd 512
+# another track's kit command changes nothing here
+midi B6 00 24
+midi B6 20 00
+midi C6 01 00
+wait 60
+expect snd 512
+# its own pitch, level, pan, decay: at the address the SEQTRAK's own knobs use, sound 7 here (tools/kit_probe.py)
+sysex F0 43 10 7F 1C 0C 41 65 4F 40 F7
+sysex F0 43 10 7F 1C 0C 41 65 35 5A F7
+wait 60
+expect k1 64
+expect k4 90
+out
+turn K1 1 200
+wait 60
+expect x41654F 65
+expect_no_out USB B5 19 41
+turn K4 1 200
+wait 60
+expect x416535 91
+expect_no_out USB B5 4B 5B
+# just turned, then another sound: it goes to the one that was left
+turn K1 1 10
+key w4 down
+wait 60
+key w4 up
+wait 60
+expect x41654F 66
+expect layer 1
+key b5 down
+wait 60
+key b5 up
+wait 300
+expect k1 66
+# attack and EQ too, on their usual pages; cutoff stays the track's
+tap SEL
+turn ALGO 1 100
+wait 300
+turn K1 50 20
+wait 100
+expect x426536 88
+expect_no_out USB B5 15 58
+tap ENV
+wait 300
+sysex F0 43 10 7F 1C 0C 41 65 33 10 F7
+wait 60
+turn K1 1 200
+wait 60
+expect x416533 17
+turn K3 100 10
+wait 1500
+out
+turn K3 -1 200
+wait 60
+expect_out USB B5 4A 7E
+tap EDIT
+wait 1000
+# another track and back: still known
+turn SELECT 1 100
+wait 1000
+expect snd 651
+turn SELECT -1 100
+wait 1000
+expect layer 7
+expect snd 512
+expect tight 0
+expect wrong 0
+# PRESETS on another page: it opens EDIT, and that turn changes nothing
+tap HOME
+wait 200
+out
+turn PRESET 6 40
+wait 300
+expect page 4
+expect sec 5
+expect snd 512
+expect_no_out USB B6 00 25
+shot 5-opened.png
+wait 1500
+shot 6-kit.png
+turn PRESET 1 100
+wait 300
+expect snd 513
+expect_out USB B6 00 25
+# the families too: OCT held with PRESETS, or with a key
+tap HOME
+wait 200
+press OCT+
+wait 500
+turn PRESET 1 100
+wait 100
+expect page 4
+expect famlist 0
+expect snd 513
+release OCT+
+wait 500
+tap HOME
+wait 100
+press OCT+
+wait 500
+key w0 down
+wait 60
+key w0 up
+wait 60
+expect page 4
+expect snd 513
+release OCT+
+wait 500
+expect oct 0
+press OCT+
+wait 500
+turn PRESET 1 100
+wait 100
+expect famlist 1
+release OCT+
+wait 300
+# the SAMPLER the same way
+turn SELECT 5 100
+wait 1000
+expect track 11
+tap HOME
+wait 100
+out
+turn PRESET 3 40
+wait 300
+expect page 4
+expect_no_out USB B0 00 3E
+wait 500
+turn PRESET 1 100
+wait 300
+expect_out USB B0 00 3E
+# a synth: PRESETS works on every page
+turn SELECT -3 100
+wait 1000
+tap HOME
+wait 100
+turn PRESET 1 100
+wait 300
+expect page 6
+expect snd 2

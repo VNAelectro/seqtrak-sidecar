@@ -1,4 +1,4 @@
-# EDIT on SAMPLER: the white keys choose the sample to edit, each with its own values
+# EDIT on SAMPLER: the keys C to F# choose the sample to edit, each with its own values
 wait 5500
 turn SELECT 3 200
 wait 300
@@ -16,10 +16,10 @@ wait 60
 expect k1 24
 sysex_out
 out
-# white key 3: sample 3, played as well; its values are asked for, sample 1's are gone
-key w2 down
+# D: sample 3, played as well; its values are asked for, sample 1's are gone
+key w5 down
 wait 60
-key w2 up
+key w5 up
 wait 900
 expect sample 3
 expect track 11
@@ -62,9 +62,9 @@ expect_sysex F0 43 10 7F 1C 0C 41 2A 35 41 F7
 # just turned, then another sample: the value goes to the one that was left, and does not follow
 sysex_out
 turn K3 1 20
-key w6 down
+key b5 down
 wait 60
-key w6 up
+key b5 up
 expect sample 7
 expect_sysex F0 43 10 7F 1C 0C 41 2A 33 0C F7
 wait 60

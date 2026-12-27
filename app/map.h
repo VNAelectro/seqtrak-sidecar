@@ -222,6 +222,7 @@ static const page_t PG_LFO[] = {{"FM-1 LFO", G_LFO, {P_LWAVE, P_LDEST, P_LSPEED,
 /* EDIT on drums and synths: tools/gen_deep.py */
 static const page_t PG_DRUM[] = {DEEP_DRUM};
 static const page_t PG_SYNTH[] = {DEEP_SYNTH};
+static const page_t PG_KIT[] = {DEEP_KIT};
 static const page_t PG_DX[] = {{"FM engine", G_FM, {P_ALGO, P_MODL, P_MODF, P_FB}},
                                {"Voice", G_VOICE, {P_MODE, P_GLIDE, P_GLT, P_OCT}},
                                {"DX LFO", G_DLFO, {P_DLW, P_DLS, P_DLD, P_DLP}},

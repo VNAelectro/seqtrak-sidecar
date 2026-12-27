@@ -242,8 +242,8 @@ static void fk_midi(uint32_t st, uint32_t d1, uint32_t d2)
     if ((st & 0xF0u) == 0xC0u && msb[t] == 64u) {
         fk.proj = d1;
         fk_clear(0, 1);
-    } else if ((st & 0xF0u) == 0xC0u && t < NT)
-        fk.load_at[t] = plat_ms() + 250u;              /* the sound takes a while to load */
+    } else if ((st & 0xF0u) == 0xC0u && t < NT)        /* bank 32 to 38: a kit's, the channel is the sound */
+        fk.load_at[msb[t] >= 32u && msb[t] <= 38u ? msb[t] - 32u : t] = plat_ms() + 250u;              /* the sound takes a while to load */
 }
 static void fk_run(void)                 /* one answer per pass, as fm1-base gives them */
 {

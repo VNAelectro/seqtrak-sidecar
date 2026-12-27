@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* What EDIT edits one at a time, chosen with the white keys: SAMPLER's samples and DX's operators.
+/* What EDIT edits one at a time, chosen with the keys: SAMPLER's samples and DX's operators.
  *
- * SAMPLER holds seven samples, each with its own settings. EDIT edits one of them: set.pad, 1 to 7, chosen with the white keys
- * 1 to 7 while EDIT is open on SAMPLER. Every F_PAD parameter, and PRESETS, are about that sample.
+ * SAMPLER holds seven samples, each with its own settings. EDIT edits one of them: set.pad, 1 to 7, chosen with the keys C,
+ * C#, D, D#, E, F, F# while EDIT is open on SAMPLER: those that play them on Play, at octave 0. Every F_PAD parameter, and PRESETS, are about that sample.
  *
  * DX has four operators: dx_op, 1 to 4, on the pages about one of them. The other keys go on playing notes. */
 #define SMP_TRK 10u
+#define KEY_NOTE 53u                     /* the lowest key, an F, at octave 0 */
+#define SMP_KEY (SMP_NOTE - KEY_NOTE)    /* sample 1: the first C */
 static uint32_t smp_keys(void) { return ui.page == B_EDIT && ui.trk == SMP_TRK; }
 
 #define DX_TRK 9u

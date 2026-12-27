@@ -73,6 +73,8 @@ h = [h["a"], h["b"], h["c"]]
 sheet("menus/home", h, 3)
 sheet("track-setup", [ty["a"], ty["b"], ty["c"]], 3)
 ty["b"].save(IMG / "type-change.png")
+run("turn SELECT -2 100\nwait 1500\ntap HOME\ntap HOME\nwait 200\nturn K1 1 100\nwait 60\npress HOME\nwait 2200\nrelease HOME\nwait 4000\ntap EDIT\nwait 1500\n"
+    "key w5 down\nwait 60\nkey w5 up\nwait 100\nturn PRESET 4 100\nwait 3000\nshot a.png\n")["a"].save(IMG / "kit.png")
 h[0].save(IMG / "home-keys.png"); h[1].save(IMG / "home-mix.png")
 s = walk("SEL", 2)
 sheet("menus/sel", s)
@@ -184,8 +186,9 @@ o = [f"""# Every menu
 Every page of Sidecar, with what KNOB1 to KNOB4 set on it.
 
 - **A button opens its family of pages.** Pressed again, it moves on one page.
-- **ALGORITHM** goes through the pages of the family, both ways. The small squares at the top right show where you are.
-- **SELECT** changes the track, **PRESETS** its sound, on every page.
+- **ALGORITHM** goes through the pages of the family, both ways. The small squares at the top right show where you are. On EDIT, for drums and synths,
+  they are the ten groups: each press of EDIT moves one to the right.
+- **SELECT** changes the track, **PRESETS** its sound, on every page. On a kit or the SAMPLER, PRESETS opens EDIT first.
 - The batteries are always at the top right: the FM-1's in bars, then the SEQTRAK's in percent. Left of them, when it is useful: the
   track's MIDI channel, or the group of pages on EDIT.
 
@@ -235,7 +238,7 @@ On the Operator pages, white keys 1 to 4 choose the operator.
 
 ### SAMPLER
 """, pic("menus/sampler", "The three pages of a sample"), table(PG["SMP"]), """
-White keys 1 to 7 choose the sample.
+The first C, then C#, D, D#, E, F and F#, choose sample 1 to 7.
 
 ## ARP: the arpeggiator
 """, pic("menus/arp", "Arpeggio"), table(PG["ARP"]), "\nOn SYNTH 1, SYNTH 2 and DX, and on a drum track turned into a synth.\n\n## SEQ: the pattern\n", pic("menus/seq", "Pattern, Key and scale"), table(PG["SEQ"]), """

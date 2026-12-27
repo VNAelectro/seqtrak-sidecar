@@ -107,7 +107,7 @@ expect type 1
 expect snd 249
 turn SELECT -1 100
 wait 1500
-# a kit: PRESETS does nothing
+# a kit
 tap HOME
 tap HOME
 tap HOME
@@ -120,11 +120,6 @@ release HOME
 wait 2500
 expect type 3
 shot 7-kit.png
-out
-turn PRESET 1 100
-wait 300
-expect message 1
-expect_no_out USB B1 00 3F
 # and a drum again
 turn K1 -1 200
 expect typepick 1

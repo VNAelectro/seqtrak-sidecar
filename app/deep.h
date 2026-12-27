@@ -304,7 +304,7 @@ static const char *const SEC[] = {"", "Sound", "Envelopes", "Sound LFO", "Sound 
     {"LFO", G_XLFO, {X_LW, X_LSPD, X_LSYN, X_LTMP, 3}}, \
     {"LFO fades", G_XLFO, {X_LDEL, X_LFIN, X_LHLD, X_LFOU, 3}}, \
     {"LFO start", G_XLFO, {X_LRST, X_LPLY, X_LPHA, X_LRND, 3}}, \
-    {"LFO targets 1 and 2", G_BARS, {X_LDS1, X_LDP1, X_LDS2, X_LDP2, 3}}, \
+    {"LFO targets 1, 2", G_BARS, {X_LDS1, X_LDP1, X_LDS2, X_LDP2, 3}}, \
     {"LFO target 3", G_BARS, {X_LDS3, X_LDP3, X_LSTP, X_LSLO, 3}}, \
     {"User wave 1-4", G_XUSER, {X_U1, X_U2, X_U3, X_U4, 3}}, \
     {"User wave 5-8", G_XUSER, {X_U5, X_U6, X_U7, X_U8, 3}}, \
@@ -313,21 +313,21 @@ static const char *const SEC[] = {"", "Sound", "Envelopes", "Sound LFO", "Sound 
     {"EQ low", G_BARS, {X_Q2LT, X_Q2LF, P_EQL, X_Q2LQ, 4}}, \
     {"EQ high", G_BARS, {X_Q2HT, X_Q2HF, P_EQH, X_Q2HQ, 4}}, \
     {"EQ out and effect", G_BARS, {X_Q2OG, X_FXSW, P_NONE, P_NONE, 4}}, \
-    {"3-band EQ low, high", G_BARS, {X_Q3LF, X_Q3LG, X_Q3HF, X_Q3HG, 4}}, \
-    {"3-band EQ mid", G_BARS, {X_Q3MF, X_Q3MG, X_Q3MQ, P_NONE, 4}}, \
+    {"3-band low, high", G_BARS, {X_Q3LF, X_Q3LG, X_Q3HF, X_Q3HG, 4}}, \
+    {"3-band mid", G_BARS, {X_Q3MF, X_Q3MG, X_Q3MQ, P_NONE, 4}}, \
     {"Layer #", G_XLAYER, {X_ON, X_LEV, X_PAN, X_LGAT, 5}}, \
     {"Layer # wave", G_BARS, {X_WSRC, X_WNUM, X_EGRP, P_NONE, 5}}, \
     {"Layer # zone", G_XZONE, {X_NLO, X_NHI, X_VLO, X_VHI, 5}}, \
     {"Layer # playing", G_BARS, {X_XFAD, X_XA, X_ALTG, X_INS, 5}}, \
     {"Layer # delay", G_BARS, {X_KDEL, X_KSYN, X_KTMP, P_NONE, 5}}, \
     {"Layer # pan moves", G_BARS, {X_PRND, X_PALT, X_PSCL, P_NONE, 5}}, \
-    {"Layer # level by touch", G_BARS, {X_LVS, X_LVO, X_LVC, X_LKF, 5}}, \
+    {"Layer # by touch", G_BARS, {X_LVS, X_LVO, X_LVC, X_LKF, 5}}, \
     {"Amp times", G_XAEG, {X_AT1, X_AT2, X_AT3, X_AT4, 6}}, \
     {"Amp levels", G_XAEG, {X_AL1, X_AL2, X_AL3, X_AL4, 6}}, \
-    {"Amp times, by touch", G_BARS, {X_ASEG, X_AVS, X_AKS, X_AKC, 6}}, \
+    {"Amp times, touch", G_BARS, {X_ASEG, X_AVS, X_AKS, X_AKC, 6}}, \
     {"Release and pedal", G_BARS, {X_HDS, X_HDT, X_AKR, P_NONE, 6}}, \
-    {"Level by key, points", G_XASCL, {X_LB1, X_LB2, X_LB3, X_LB4, 6}}, \
-    {"Level by key, offsets", G_XASCL, {X_LO1, X_LO2, X_LO3, X_LO4, 6}}, \
+    {"Level key points", G_XASCL, {X_LB1, X_LB2, X_LB3, X_LB4, 6}}, \
+    {"Level key offsets", G_XASCL, {X_LO1, X_LO2, X_LO3, X_LO4, 6}}, \
     {"Pitch", G_BARS, {X_CTUN, X_FTUN, X_RPIT, X_PVEL, 7}}, \
     {"Pitch by key", G_BARS, {X_PKF, X_PKC, X_PFS, P_NONE, 7}}, \
     {"Pitch env times", G_XPEG, {X_PT1, X_PT2, X_PT3, X_PT4, 7}}, \
@@ -343,8 +343,8 @@ static const char *const SEC[] = {"", "Sound", "Envelopes", "Sound LFO", "Sound 
     {"Filter env release", G_XFEG, {X_FT5, X_FL5, X_FEGD, P_NONE, 8}}, \
     {"Filter env by touch", G_BARS, {X_FSEG, X_FTV, X_FDV, X_FDC, 8}}, \
     {"Filter env by key", G_BARS, {X_FTK, X_FTC, P_NONE, P_NONE, 8}}, \
-    {"Cutoff by key, points", G_XFSCL, {X_FB1, X_FB2, X_FB3, X_FB4, 8}}, \
-    {"Cutoff by key, offsets", G_XFSCL, {X_FO1, X_FO2, X_FO3, X_FO4, 8}}, \
+    {"Cutoff key points", G_XFSCL, {X_FB1, X_FB2, X_FB3, X_FB4, 8}}, \
+    {"Cutoff key offsets", G_XFSCL, {X_FO1, X_FO2, X_FO3, X_FO4, 8}}, \
     {"Layer EQ", G_BARS, {X_EQT, X_EQQ, P_NONE, P_NONE, 9}}, \
     {"Layer EQ bands", G_BARS, {X_E1F, X_E1G, X_E2F, X_E2G, 9}}, \
     {"Layer LFO", G_XLLFO, {X_EW, X_ESPD, X_EDEL, X_EFIN, 10}}, \
@@ -361,7 +361,7 @@ static const char *const SEC[] = {"", "Sound", "Envelopes", "Sound LFO", "Sound 
     {"LFO", G_XLFO, {X_LW, X_LSPD, X_LSYN, X_LTMP, 3}}, \
     {"LFO fades", G_XLFO, {X_LDEL, X_LFIN, X_LHLD, X_LFOU, 3}}, \
     {"LFO start", G_XLFO, {X_LRST, X_LPLY, X_LPHA, X_LRND, 3}}, \
-    {"LFO targets 1 and 2", G_BARS, {X_LDS1, X_LDP1, X_LDS2, X_LDP2, 3}}, \
+    {"LFO targets 1, 2", G_BARS, {X_LDS1, X_LDP1, X_LDS2, X_LDP2, 3}}, \
     {"LFO target 3", G_BARS, {X_LDS3, X_LDP3, X_LSTP, X_LSLO, 3}}, \
     {"User wave 1-4", G_XUSER, {X_U1, X_U2, X_U3, X_U4, 3}}, \
     {"User wave 5-8", G_XUSER, {X_U5, X_U6, X_U7, X_U8, 3}}, \
@@ -370,21 +370,21 @@ static const char *const SEC[] = {"", "Sound", "Envelopes", "Sound LFO", "Sound 
     {"EQ low", G_BARS, {X_Q2LT, X_Q2LF, P_EQL, X_Q2LQ, 4}}, \
     {"EQ high", G_BARS, {X_Q2HT, X_Q2HF, P_EQH, X_Q2HQ, 4}}, \
     {"EQ out and effect", G_BARS, {X_Q2OG, X_FXSW, P_NONE, P_NONE, 4}}, \
-    {"3-band EQ low, high", G_BARS, {X_Q3LF, X_Q3LG, X_Q3HF, X_Q3HG, 4}}, \
-    {"3-band EQ mid", G_BARS, {X_Q3MF, X_Q3MG, X_Q3MQ, P_NONE, 4}}, \
+    {"3-band low, high", G_BARS, {X_Q3LF, X_Q3LG, X_Q3HF, X_Q3HG, 4}}, \
+    {"3-band mid", G_BARS, {X_Q3MF, X_Q3MG, X_Q3MQ, P_NONE, 4}}, \
     {"Layer #", G_XLAYER, {X_ON, X_LEV, X_PAN, X_LGAT, 5}}, \
     {"Layer # wave", G_BARS, {X_WSRC, X_WNUM, X_EGRP, P_NONE, 5}}, \
     {"Layer # zone", G_XZONE, {X_NLO, X_NHI, X_VLO, X_VHI, 5}}, \
     {"Layer # playing", G_BARS, {X_XFAD, X_XA, X_ALTG, X_INS, 5}}, \
     {"Layer # delay", G_BARS, {X_KDEL, X_KSYN, X_KTMP, P_NONE, 5}}, \
     {"Layer # pan moves", G_BARS, {X_PRND, X_PALT, X_PSCL, P_NONE, 5}}, \
-    {"Layer # level by touch", G_BARS, {X_LVS, X_LVO, X_LVC, X_LKF, 5}}, \
+    {"Layer # by touch", G_BARS, {X_LVS, X_LVO, X_LVC, X_LKF, 5}}, \
     {"Amp times", G_XAEG, {X_AT1, X_AT2, X_AT3, X_AT4, 6}}, \
     {"Amp levels", G_XAEG, {X_AL1, X_AL2, X_AL3, X_AL4, 6}}, \
-    {"Amp times, by touch", G_BARS, {X_ASEG, X_AVS, X_AKS, X_AKC, 6}}, \
+    {"Amp times, touch", G_BARS, {X_ASEG, X_AVS, X_AKS, X_AKC, 6}}, \
     {"Release and pedal", G_BARS, {X_HDS, X_HDT, X_AKR, P_NONE, 6}}, \
-    {"Level by key, points", G_XASCL, {X_LB1, X_LB2, X_LB3, X_LB4, 6}}, \
-    {"Level by key, offsets", G_XASCL, {X_LO1, X_LO2, X_LO3, X_LO4, 6}}, \
+    {"Level key points", G_XASCL, {X_LB1, X_LB2, X_LB3, X_LB4, 6}}, \
+    {"Level key offsets", G_XASCL, {X_LO1, X_LO2, X_LO3, X_LO4, 6}}, \
     {"Pitch", G_BARS, {X_CTUN, X_FTUN, X_RPIT, X_PVEL, 7}}, \
     {"Pitch by key", G_BARS, {X_PKF, X_PKC, X_PFS, P_NONE, 7}}, \
     {"Pitch env times", G_XPEG, {X_PT1, X_PT2, X_PT3, X_PT4, 7}}, \
@@ -400,8 +400,65 @@ static const char *const SEC[] = {"", "Sound", "Envelopes", "Sound LFO", "Sound 
     {"Filter env release", G_XFEG, {X_FT5, X_FL5, X_FEGD, P_NONE, 8}}, \
     {"Filter env by touch", G_BARS, {X_FSEG, X_FTV, X_FDV, X_FDC, 8}}, \
     {"Filter env by key", G_BARS, {X_FTK, X_FTC, P_NONE, P_NONE, 8}}, \
-    {"Cutoff by key, points", G_XFSCL, {X_FB1, X_FB2, X_FB3, X_FB4, 8}}, \
-    {"Cutoff by key, offsets", G_XFSCL, {X_FO1, X_FO2, X_FO3, X_FO4, 8}}, \
+    {"Cutoff key points", G_XFSCL, {X_FB1, X_FB2, X_FB3, X_FB4, 8}}, \
+    {"Cutoff key offsets", G_XFSCL, {X_FO1, X_FO2, X_FO3, X_FO4, 8}}, \
+    {"Layer EQ", G_BARS, {X_EQT, X_EQQ, P_NONE, P_NONE, 9}}, \
+    {"Layer EQ bands", G_BARS, {X_E1F, X_E1G, X_E2F, X_E2G, 9}}, \
+    {"Layer LFO", G_XLLFO, {X_EW, X_ESPD, X_EDEL, X_EFIN, 10}}, \
+    {"Layer LFO depths", G_XLLFO, {X_EAM, X_EPM, X_EFM, X_EKS, 10}}, \
+    {"Layer LFO speed", G_BARS, {X_ERNG, X_EXSP, X_EBOX, X_EPHA, 10}}, \
+    {"Sound LFO here", G_BARS, {X_ER1, X_ER2, X_ER3, P_NONE, 10}}, \
+
+#define DEEP_KIT \
+    {"Percussion", G_DRUM, {P_PITCH, P_ATT, P_DEC, P_CUT, 1}}, \
+    {"Velocity and bend", G_BARS, {X_VDEP, X_VOFS, X_BUP, X_BDN, 1}}, \
+    {"Sound level", G_BARS, {X_SVOL, X_SPAN, X_DRY, X_EPAN, 1}}, \
+    {"Detune", G_BARS, {X_DETU, P_NONE, P_NONE, P_NONE, 1}}, \
+    {"Amp envelope", G_XAR, {P_ATT, P_DEC, X_REL, X_GATE, 2}}, \
+    {"LFO", G_XLFO, {X_LW, X_LSPD, X_LSYN, X_LTMP, 3}}, \
+    {"LFO fades", G_XLFO, {X_LDEL, X_LFIN, X_LHLD, X_LFOU, 3}}, \
+    {"LFO start", G_XLFO, {X_LRST, X_LPLY, X_LPHA, X_LRND, 3}}, \
+    {"LFO targets 1, 2", G_BARS, {X_LDS1, X_LDP1, X_LDS2, X_LDP2, 3}}, \
+    {"LFO target 3", G_BARS, {X_LDS3, X_LDP3, X_LSTP, X_LSLO, 3}}, \
+    {"User wave 1-4", G_XUSER, {X_U1, X_U2, X_U3, X_U4, 3}}, \
+    {"User wave 5-8", G_XUSER, {X_U5, X_U6, X_U7, X_U8, 3}}, \
+    {"User wave 9-12", G_XUSER, {X_U9, X_U10, X_U11, X_U12, 3}}, \
+    {"User wave 13-16", G_XUSER, {X_U13, X_U14, X_U15, X_U16, 3}}, \
+    {"EQ low", G_BARS, {X_Q2LT, X_Q2LF, P_EQL, X_Q2LQ, 4}}, \
+    {"EQ high", G_BARS, {X_Q2HT, X_Q2HF, P_EQH, X_Q2HQ, 4}}, \
+    {"EQ out and effect", G_BARS, {X_Q2OG, X_FXSW, P_NONE, P_NONE, 4}}, \
+    {"3-band low, high", G_BARS, {X_Q3LF, X_Q3LG, X_Q3HF, X_Q3HG, 4}}, \
+    {"3-band mid", G_BARS, {X_Q3MF, X_Q3MG, X_Q3MQ, P_NONE, 4}}, \
+    {"Kit sounds", G_XLAYER, {P_PITCH, X_LEV, X_PAN, P_DEC, 5}}, \
+    {"Layer # wave", G_BARS, {X_WSRC, X_WNUM, X_EGRP, P_NONE, 5}}, \
+    {"Layer # zone", G_XZONE, {X_NLO, X_NHI, X_VLO, X_VHI, 5}}, \
+    {"Layer # playing", G_BARS, {X_XFAD, X_XA, X_ALTG, X_INS, 5}}, \
+    {"Layer # delay", G_BARS, {X_KDEL, X_KSYN, X_KTMP, P_NONE, 5}}, \
+    {"Layer # pan moves", G_BARS, {X_PRND, X_PALT, X_PSCL, P_NONE, 5}}, \
+    {"Layer # by touch", G_BARS, {X_LVS, X_LVO, X_LVC, X_LKF, 5}}, \
+    {"Amp times", G_XAEG, {X_AT1, X_AT2, X_AT3, X_AT4, 6}}, \
+    {"Amp levels", G_XAEG, {X_AL1, X_AL2, X_AL3, X_AL4, 6}}, \
+    {"Amp times, touch", G_BARS, {X_ASEG, X_AVS, X_AKS, X_AKC, 6}}, \
+    {"Release and pedal", G_BARS, {X_HDS, X_HDT, X_AKR, P_NONE, 6}}, \
+    {"Level key points", G_XASCL, {X_LB1, X_LB2, X_LB3, X_LB4, 6}}, \
+    {"Level key offsets", G_XASCL, {X_LO1, X_LO2, X_LO3, X_LO4, 6}}, \
+    {"Pitch", G_BARS, {X_CTUN, X_FTUN, X_RPIT, X_PVEL, 7}}, \
+    {"Pitch by key", G_BARS, {X_PKF, X_PKC, X_PFS, P_NONE, 7}}, \
+    {"Pitch env times", G_XPEG, {X_PT1, X_PT2, X_PT3, X_PT4, 7}}, \
+    {"Pitch env levels", G_XPEG, {X_PL1, X_PL2, X_PL3, X_PL4, 7}}, \
+    {"Pitch env release", G_XPEG, {X_PT5, X_PL5, X_PDEP, P_NONE, 7}}, \
+    {"Pitch env by touch", G_BARS, {X_PSEG, X_PTV, X_PDV, X_PDC, 7}}, \
+    {"Pitch env by key", G_BARS, {X_PTK, X_PTC, P_NONE, P_NONE, 7}}, \
+    {"Filter", G_XLFILT, {X_FTYP, X_FCUT, X_FRES, X_FGAI, 8}}, \
+    {"High-pass and pair", G_BARS, {X_FHP, X_FDIS, X_FKF, X_FHK, 8}}, \
+    {"Filter by touch", G_BARS, {X_FCV, X_FRV, P_NONE, P_NONE, 8}}, \
+    {"Filter env times", G_XFEG, {X_FT1, X_FT2, X_FT3, X_FT4, 8}}, \
+    {"Filter env levels", G_XFEG, {X_FL1, X_FL2, X_FL3, X_FL4, 8}}, \
+    {"Filter env release", G_XFEG, {X_FT5, X_FL5, X_FEGD, P_NONE, 8}}, \
+    {"Filter env by touch", G_BARS, {X_FSEG, X_FTV, X_FDV, X_FDC, 8}}, \
+    {"Filter env by key", G_BARS, {X_FTK, X_FTC, P_NONE, P_NONE, 8}}, \
+    {"Cutoff key points", G_XFSCL, {X_FB1, X_FB2, X_FB3, X_FB4, 8}}, \
+    {"Cutoff key offsets", G_XFSCL, {X_FO1, X_FO2, X_FO3, X_FO4, 8}}, \
     {"Layer EQ", G_BARS, {X_EQT, X_EQQ, P_NONE, P_NONE, 9}}, \
     {"Layer EQ bands", G_BARS, {X_E1F, X_E1G, X_E2F, X_E2G, 9}}, \
     {"Layer LFO", G_XLLFO, {X_EW, X_ESPD, X_EDEL, X_EFIN, 10}}, \

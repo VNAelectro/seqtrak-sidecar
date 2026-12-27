@@ -142,6 +142,7 @@ static int type_sysex(uint32_t a, const uint8_t *d, uint32_t n)
     }
     return 1;
 }
+static void kit_enter(void);
 /* the SEQTRAK's word on a track's type: what depends on it. was: the one before, 0: none known */
 static void type_learned(uint32_t t, uint32_t was)
 {
@@ -163,6 +164,11 @@ static void type_learned(uint32_t t, uint32_t was)
         oc.sure[t] = 0;
         settings_save_soon();
     }
+    if (was) {
+        if (was == 3u && type_of(t) == 1u)
+            set.snd[t] = TRK[t].snd;     /* it was one of the kit's */
+        kit_forget(t, type_of(t) == 3u);
+    }
     if (t == ui.trk && (was || ttype(t) != TRK[t].type) && (ui.page == B_EDIT || ui.page == B_ARP)) {
         ui.sub = 0;                      /* other pages */
         deep_forget();
@@ -170,6 +176,8 @@ static void type_learned(uint32_t t, uint32_t was)
     for (p = 1; p < NP; p++)
         if (!(PRM[p].fl & F_GLOB) && p != P_TYPE && readable(p, t) && (was || !is_known(p, t)))
             ask(p, t);
+    if (t == ui.trk)
+        kit_enter();                     /* kit.c */
     if (was) {
         rd_want(R_NAME, t, RD_TRIES);
         rd_loading(1u << t, 300);
@@ -180,10 +188,6 @@ static void type_learned(uint32_t t, uint32_t was)
 static int snd_ok(void)
 {
     uint32_t t = ui.trk, y = type_of(t);
-    if (y == 3u) {                       /* a kit has seven sounds, each with its own way in */
-        app_say("KIT:", "USE THE SEQTRAK");
-        return 0;
-    }
     if (!y && linked() && set.readback && (*rq_of(P_TYPE, t) || rd_flying(P_TYPE, t) >= 0)) {
         app_say("READING", "WAIT");      /* a drum's sound or a synth's? */
         return 0;

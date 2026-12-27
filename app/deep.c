@@ -7,6 +7,7 @@
  *
  * These settings are numbered after the others (X_FIRST to NALL - 1) and only kept for the active track and layer: they are read
  * from the SEQTRAK group by group when a page shows them (read.c), and forgotten on leaving the track, the layer or the sound. */
+#define NSEC (sizeof SEC / sizeof SEC[0] - 1u)          /* the groups of pages: one press of EDIT each, one square each */
 #define ON_BASE 0x410000u                /* 41 ep 00: is layer e on? */
 static int16_t xval[NX];
 static uint8_t xknown[NX], xdirty[NX];
@@ -41,18 +42,6 @@ static uint32_t deep_sec(void)           /* the group of pages on screen, 0: non
     return ui.page == B_EDIT ? SEC_OF(page_now(&n)) : 0u;
 }
 static uint32_t layer_keys(void) { return deep_sec() >= SEC_LAYER; }
-/* the place of the page on screen in its group: which one, of how many */
-static uint32_t deep_place(uint32_t *of)
-{
-    uint32_t n, i, first = ui.sub, k = 0;
-    const page_t *p = page_now(&n) - ui.sub;
-    while (first && SEC_OF(&p[first - 1u]) == SEC_OF(&p[ui.sub]))
-        first--;
-    for (i = first; i < n && SEC_OF(&p[i]) == SEC_OF(&p[ui.sub]); i++)
-        k++;
-    *of = k;
-    return ui.sub - first;
-}
 static void deep_next(void)              /* EDIT again: the first page of the next group */
 {
     uint32_t n, s;

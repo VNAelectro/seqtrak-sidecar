@@ -44,17 +44,21 @@ static uint32_t fam_size(uint32_t t, uint32_t i)
     const family_t *f = FAM[ttype(t)];
     return (i + 1u < NFAM ? f[i + 1u].first : snd_hi(t) + 1u) - f[i].first;
 }
+static void kit_forget(uint32_t t, uint32_t fresh);      /* kit.c */
 static void fam_forget(void)             /* another SEQTRAK or another project: its sounds are not known */
 {
     uint32_t t;
-    for (t = 0; t < NT; t++)
+    for (t = 0; t < NT; t++) {
         oc.sure[t] = oc.heard[t] = 0;
+        if (t < 7u)
+            kit_forget(t, 0);
+    }
 }
 static void snd_heard(uint32_t t) { oc.sure[t] = 1; }        /* chosen on the SEQTRAK: set.snd has it */
 static void fam_ask(void)                /* which family is loaded? asked only when the FM-1 did not choose the sound */
 {
     oc.trk = (uint8_t)ui.trk;
-    if (linked() && set.readback && !oc.sure[ui.trk] && TRK[ui.trk].type != T_SMP)
+    if (linked() && set.readback && !oc.sure[ui.trk] && TRK[ui.trk].type != T_SMP && type_of(ui.trk) != 3u)
         (void)sx_ask(0x310067u + (ui.trk << 8));
 }
 static int fam_sysex(uint32_t a, const uint8_t *d, uint32_t n)

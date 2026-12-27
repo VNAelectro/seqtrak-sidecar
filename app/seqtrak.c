@@ -80,6 +80,8 @@ static int sx_ask(uint32_t addr)
 
 static uint8_t xl;
 static void type_learned(uint32_t t, uint32_t was);
+static void kit_send(uint32_t t);        /* kit.c */
+static void kit_heard(uint32_t t, uint32_t e, uint32_t n);
 static void deep_forget(void);
 static int deep_flush(void);
 static void ask(uint32_t p, uint32_t t);          /* read.c */
@@ -95,9 +97,19 @@ static uint32_t sx_ms;                   /* the last change sent: they go out 2 
 static uint32_t sx_burst;                /* 1: all at once, before leaving a layer, an operator, a sample */
 static int deep_sysex(uint32_t a, const uint8_t *d, uint32_t len);
 /* a parameter's address for a track: the part nibble, the sample, the layer, the pattern */
+/* a kit keeps these for each of its seven sounds, and the CCs of a drum track do not reach them. Read on a SEQTRAK while its own
+ * knobs were turned (tools/kit_probe.py). Cutoff, resonance, reverb and delay stay the track's, by CC. 0: not one of them */
+static uint32_t type_of(uint32_t t);
+static uint32_t kit_addr(uint32_t p, uint32_t t)
+{
+    uint32_t a = p == P_PITCH ? 0x41004Fu : p == P_ATT ? 0x410033u : p == P_DEC ? 0x410035u : p == P_EQL ? 0x420036u : p == P_EQH ? 0x420039u : 0u;
+    return a && type_of(t) == 3u ? a | (uint32_t)xl << 12 | t << 8 : 0u;
+}
 static uint32_t prm_addr(uint32_t p, uint32_t t, uint32_t base)
 {
     const param_t *q = &PRM[p];
+    if (kit_addr(p, t))
+        return kit_addr(p, t);
     if (is_fx(p))
         return fx_addr(p, t, fx_nth(p) ? fx_set(p, t)->n : 0u);
     if (q->fl & F_PAD)
@@ -224,7 +236,7 @@ static int send_sx(uint32_t p, uint32_t t, int32_t v)
 static struct { int16_t raw; uint8_t own; } filt[NT][2];               /* own: a knob set it, the next answer goes with it (filt_same) */
 static int is_filt(uint32_t p) { return p == P_CUT || p == P_RES; }
 /* CC 25 is the drums' pitch. The same setting of a synth or of DX, Note Shift, only has an address */
-static int by_cc(uint32_t p, uint32_t t) { return PRM[p].kind == K_CC && !(p == P_PITCH && ttype(t) != T_DRUM); }
+static int by_cc(uint32_t p, uint32_t t) { return PRM[p].kind == K_CC && !(p == P_PITCH && ttype(t) != T_DRUM) && !kit_addr(p, t); }
 /* changed values go out, only the latest when a knob moves fast; mutes first */
 static void seq_flush(uint32_t max)
 {
@@ -274,9 +286,11 @@ static void forget_sound(uint32_t t)     /* another sound: its settings are no l
     if (t == ui.trk)
         deep_forget();
 }
-static void sound_send(uint32_t t)       /* sounds 63/x, samples 62/x, 128 per bank */
+static void sound_send(uint32_t t)       /* sounds 63/x, samples 62/x, a kit's 32 to 38/x, 128 per bank */
 {
-    if (TRK[t].type == T_SMP)
+    if (type_of(t) == 3u)
+        kit_send(t);
+    else if (TRK[t].type == T_SMP)
         bank_pc(set.pad - 1u, 62, set.snd[t]);         /* bank 62: the channel is the sample, not the track */
     else
         bank_pc(t, 63, set.snd[t]);
@@ -453,13 +467,15 @@ static void midi_msg(uint32_t pkt)
             lsb[t] = (uint8_t)d2;
         } else {
             for (p = 1; p < NP; p++)
-                if (PRM[p].kind == K_CC && PRM[p].a == d1 && (!(PRM[p].fl & F_GLOB) || t == 0) && applies(p, t)) {
+                if (by_cc(p, t) && PRM[p].a == d1 && (!(PRM[p].fl & F_GLOB) || t == 0) && applies(p, t)) {
                     if (p == P_MUTE)
                         d2 = d2 >= 64u;
                     if (p != P_SOLO && !(get(P_LDEPTH, t) && LFO_DEST[get(P_LDEST, t)] == p))
                         learn(p, t, (int32_t)d2);
                 }
         }
+    } else if ((st & 0xF0u) == 0xC0u && t < NT && msb[t] >= 32u && msb[t] <= 38u) {
+        kit_heard(msb[t] - 32u, t, (uint32_t)lsb[t] << 7 | d1);
     } else if ((st & 0xF0u) == 0xC0u && t < NT && (msb[t] == 63u || (msb[t] == 62u && t < NSMP))) {
         uint32_t n = (uint32_t)lsb[t] << 7 | d1;       /* a sound chosen on the SEQTRAK */
         if (msb[t] == 62u) {             /* bank 62: a sample, the channel says which */

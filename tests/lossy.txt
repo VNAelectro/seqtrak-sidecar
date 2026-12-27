@@ -6,7 +6,7 @@ wait 200
 turn SELECT 1 200
 wait 200
 turn SELECT -3 200
-wait 15000
+wait 17000
 expect track 7
 expect linked 1
 expect unread 0
@@ -17,24 +17,26 @@ turn K1 -20 20
 turn K2 9 20
 wait 3000
 expect wrong 0
-# EDIT, group by group, then a layer
+# EDIT on the kit, group by group, then another of its sounds
 tap EDIT
-wait 1500
-expect unread 0
-expect wrong 0
-tap EDIT
-tap EDIT
-wait 1500
-expect unread 0
-expect wrong 0
-tap EDIT
-tap EDIT
-wait 1500
+wait 2500
 expect sec 5
 expect unread 0
-key w3 down
+expect wrong 0
+tap EDIT
+tap EDIT
+wait 2500
+expect sec 7
+expect unread 0
+expect wrong 0
+tap HOME
+tap EDIT
+wait 2500
+expect sec 5
+expect unread 0
+key b4 down
 wait 40
-key w3 up
+key b4 up
 wait 1500
 expect layer 4
 expect unread 0

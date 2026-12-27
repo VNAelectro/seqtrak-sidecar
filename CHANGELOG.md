@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0
+- A drum track turned into a kit: on EDIT, the keys C to F# choose and play one of its seven sounds. PRESETS and the sound families
+  change that one.
+- On a kit, EDIT opens on the list of its seven sounds, with the pitch, level, pan and decay of the one chosen.
+- EDIT on drums and synths shows the same small squares as the other pages, instead of numbers: one for each press of EDIT.
+- On a kit or on the SAMPLER, PRESETS only changes a sound on EDIT, where the keys choose which one. On another page it opens EDIT.
+- EDIT on the SAMPLER: the samples are on C, C#, D, D#, E, F and F#, as when you play them, no longer on the first seven white keys.
+
 ## 0.15.0
 - HOME now has three pages. Play: the keyboard, with volume, pan, pitch and solo. Mute & FX: the mutes and the choice of the track, with
   cutoff, track effect, delay and reverb. Track setup: type, pitch, voice and glide.

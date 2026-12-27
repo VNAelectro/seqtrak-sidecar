@@ -541,6 +541,8 @@ static void sound_text(uint32_t t, char *b)            /* the second line: the s
         text_cat(b, x);
         text_cat(b, smp_name[set.pad - 1u][0] ? ": " : "");
         text_cat(b, smp_name[set.pad - 1u]);
+    } else if (is_kit(t) && t == ui.trk) {             /* a kit: the one being edited */
+        kit_text(b);
     } else if (ui.name[t][0]) {
         text_cat(b, ui.name[t]);
     } else {                             /* no name: the sound's number, if it was chosen here */
@@ -740,6 +742,19 @@ static void g_xuser(const page_t *pg)    /* the sixteen steps, the four being se
                 p >= pg->k[0] && p <= pg->k[3] ? ORANGE : i < n ? MARK : GROOVE);
     }
 }
+static void g_kit(void)                  /* the seven sounds of a kit */
+{
+    static const char KN[NKIT][3] = {"C", "C#", "D", "D#", "E", "F", "F#"};
+    uint32_t i;
+    for (i = 0; i < NKIT; i++) {
+        int32_t x = i < 4u ? 5 : 122, y = (int32_t)(i % 4u) * 24 + 2, on = i == xl;
+        char b[24] = "";
+        pill(x, y, 113, 22, on ? ORANGE : GROOVE);
+        text_mid(x + 2, y + 3, 20, &FONT_XS, KN[i], on ? INK : TX2);
+        cv_text(x + 26, y + 3, &FONT_XS, kit_name(i, b) ? b : "?", on ? INK : TX);
+    }
+    text_mid(122, 77, 113, &FONT_XS, "PRESETS: change it", TX2);
+}
 static void g_xlayer(void)               /* the eight layers, as the white keys */
 {
     int32_t i;
@@ -801,7 +816,7 @@ static void g_deep(const page_t *pg, uint32_t t)
     case G_XLFO: g_xlfo(0); break;
     case G_XLLFO: g_xlfo(1); break;
     case G_XUSER: g_xuser(pg); break;
-    case G_XLAYER: g_xlayer(); break;
+    case G_XLAYER: if (is_kit(t)) g_kit(); else g_xlayer(); break;
     case G_XZONE: g_xzone(); break;
     case G_XAEG: g_eg5(0, X_AT1, X_AT4, X_AL1, 0); break;
     case G_XPEG: g_eg5(X_PT1, X_PT2, X_PT5, X_PL1, X_PL5); break;
@@ -1032,6 +1047,10 @@ static void fam_draw(void)
             text_cat(b, "  for sample ");
             int_text(set.pad, x);
             text_cat(b, x);
+        } else if (is_kit(t)) {
+            text_cat(b, b[0] ? "  for sound " : "For sound ");
+            int_text((int32_t)xl + 1, x);
+            text_cat(b, x);
         } else if (ui.name[t][0]) {
             text_cat(b, b[0] ? "  " : "");
             text_cat(b, ui.name[t]);
@@ -1127,15 +1146,10 @@ static void draw(void)
         b[0] = 0;
         text_cat(b, pg->g == G_BATT ? bat_head() : set.vel_touch ? "Touch: firmer is louder" : "Fixed: all notes alike");
     }
-    if (SEC_OF(pg)) {                    /* EDIT on drums and synths: the group, and the page's place in it */
-        uint32_t of, at = deep_place(&of);
-        r[0] = g[0] = 0;
+    if (SEC_OF(pg)) {                    /* EDIT on drums and synths: the squares are the groups, one press of EDIT each */
+        g[0] = 0;
         sec_text(g, t, SEC_OF(pg));
-        int_text((int32_t)at + 1, r);
-        text_cat(r, "/");
-        int_text((int32_t)of, x);
-        text_cat(r, x);
-        head(TRK[t].name, g, b, e, r, 0, 1);
+        head(TRK[t].name, g, b, e, "", SEC_OF(pg) - 1u, NSEC);
     } else if (pg->g == G_FXT && pg != &PG_FX[0]) {    /* not about the track: say so */
         head("GLOBAL FX", "", "Shared by all the tracks", e, "", ui.sub, n);
     } else {

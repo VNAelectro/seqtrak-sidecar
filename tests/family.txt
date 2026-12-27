@@ -68,6 +68,8 @@ expect fam 15
 turn SELECT 3 300
 wait 200
 expect track 11
+tap EDIT
+wait 60
 key w14 down
 wait 60
 key w14 up

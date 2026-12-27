@@ -1,0 +1,46 @@
+# EDIT on a synth: each press moves one group on, one square to the right; after the tenth, the first
+wait 5500
+tap EDIT
+wait 60
+expect sec 1
+shot 01.png
+tap EDIT
+wait 60
+expect sec 2
+shot 02.png
+tap EDIT
+wait 60
+expect sec 3
+shot 03.png
+tap EDIT
+wait 60
+expect sec 4
+shot 04.png
+tap EDIT
+wait 60
+expect sec 5
+shot 05.png
+tap EDIT
+wait 60
+expect sec 6
+shot 06.png
+tap EDIT
+wait 60
+expect sec 7
+shot 07.png
+tap EDIT
+wait 60
+expect sec 8
+shot 08.png
+tap EDIT
+wait 60
+expect sec 9
+shot 09.png
+tap EDIT
+wait 60
+expect sec 10
+shot 10.png
+tap EDIT
+wait 60
+expect sec 1
+expect sqfit 0

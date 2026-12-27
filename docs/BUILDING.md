@@ -62,6 +62,7 @@ loses up to a quarter of the messages. GitHub runs all of them on every push (`t
 | `app/usbstat.c` | the USB counters of the Connection page, the last request, and the new tries |
 | `patches/usb-address.patch` | one change to fm1-base's USB driver, made by `build.sh`: the address is taken at once |
 | `app/type.c` | the type of a drum track: Drum, Kit or Synth |
+| `app/kit.c` | the seven sounds of a kit |
 | `app/keys.c` | the keys' velocity |
 | `app/sample.c` | the sample, or the DX operator, being edited |
 | `app/copy.c` | pattern copy, 3 or 6 patterns |

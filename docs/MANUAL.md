@@ -1,6 +1,6 @@
 # SEQTRAK Sidecar: the manual
 
-For version 0.15.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
+For version 0.16.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
 
 - [Connecting](#connecting)
 - [If the two get out of step](#if-the-two-get-out-of-step)
@@ -53,7 +53,7 @@ Every page, and what the four knobs set on it: **[Every menu](MENUS.md)**.
 | Control | What it does |
 | --- | --- |
 | SELECT | active track, 1 to 11 |
-| PRESETS | sound of the active track, one by one |
+| PRESETS | sound of the active track, one by one. On a kit or the SAMPLER, it works on EDIT; elsewhere it opens EDIT |
 | Hold OCT− or OCT+, and turn PRESETS | next or previous sound family (kick, snare, rim...) |
 | Hold OCT− or OCT+, and press white key 1 to 15 | that sound family |
 | ALGORITHM | next or previous page of the family |
@@ -136,12 +136,34 @@ It takes SEQTRAK OS 2.00 or later.
 To give up, do nothing for 5 seconds, or go to another page or another track.
 
 - **Synth**: one more synth track, like SYNTH 1 and 2. PRESETS, the sound families, EDIT and ARP follow.
-- **Kit**: seven drum sounds on one track. Choose them on the SEQTRAK or in its app: PRESETS does nothing there. EDIT stays the drums' one.
+- **Kit**: seven drum sounds on one track, [each chosen on EDIT](#the-seven-sounds-of-a-kit).
 - **Drum**: one drum sound, as out of the box.
 
 "NO ANSWER: CHECK IT" means that the SEQTRAK did not confirm: look at the type before trying again. Sidecar never sends the change twice.
 
 A type changed on the SEQTRAK itself shows here too.
+
+### The seven sounds of a kit
+
+![The seven sounds of a kit](images/kit.png)
+
+Press EDIT, or turn PRESETS, on a track turned into a kit: EDIT opens on its seven sounds. The first C of the keyboard and the six keys after it choose one of its sounds, and play it. The one
+chosen is lit, the six others glow.
+
+| Key | C | C# | D | D# | E | F | F# |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sound | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| In a new kit | Kick | Snare | Clap | Closed HH | Open HH | Tom | Shaker |
+
+- **PRESETS** changes the sound chosen, and so do the sound families (hold OCT). Drum sounds only.
+- On another page, PRESETS and the families change nothing: they open EDIT, where you choose which of the seven to change. The
+  SAMPLER works the same way.
+- The top of the screen gives its number, its family and its place there: "3: Clap 5". The SEQTRAK does not say which sounds a kit
+  holds: "sound not known", or a question mark in the list, stays until you turn PRESETS, or change that sound on the SEQTRAK.
+- **Pitch, level, pan and decay**, on that page, are those of the sound chosen. So are attack and EQ, on ENV and SEL, and the pitch on HOME.
+- **Cutoff, resonance, reverb and delay** are shared by the seven sounds, as on the SEQTRAK. So are volume and pan on HOME and SEL: the track's.
+- Snapshots leave out a kit's attack, decay and EQ, and Sidecar's LFO its pitch: they belong to one sound, not to the track.
+- A kit only takes the bare waveform of a drum sound, not the settings saved with it.
 
 As long as the track is not a drum, the top of every page says so: PERC 1 (SYNTH), or PERC 1 (KIT). On EDIT, "Layer 1" is then
 shortened to "L1" beside it.
@@ -283,8 +305,15 @@ The name comes from the effect loaded on the SEQTRAK, and the values are the rea
 
 ![EDIT on the SAMPLER track](images/menus/sampler.png)
 
-With SAMPLER active, open EDIT: white keys 1 to 7 choose the sample to edit. The chosen one is lit, the six others glow
+With SAMPLER active, open EDIT: the first C of the keyboard and the six keys after it choose the sample to edit, as follows.
+The chosen one is lit, the six others glow
 (Glow, on GLO's Display page, must not be 0). The key also plays the sample. The other keys do nothing on these pages.
+
+| Key | C | C# | D | D# | E | F | F# |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sample | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+
+They are the keys that play the samples on the other pages too, with the octave at 0.
 
 The three pages are about that sample alone: start, end and loop; pitch, level, attack and decay; pitch envelope. PRESETS and
 the sound families load a sound into it. Cutoff, resonance, reverb and delay belong to the whole track: HOME, ENV and SEL.
@@ -294,8 +323,9 @@ the sound families load a sound into it. Cutoff, resonance, reverb and delay bel
 ![EDIT on a synth track, the envelopes](images/menus/synth-02.png)
 
 EDIT reaches every setting that Yamaha's Data List gives for these sounds: 204 of them, on top of those already on ENV, SEL and
-FX. That makes 58 pages for SYNTH 1 and 2, and 55 for the seven drums, in ten groups. **EDIT again** jumps to the next group,
-**ALGORITHM** goes page by page. The group is named in the top bar, with the page's place in it below (2/9).
+FX. That makes 58 pages for SYNTH 1 and 2, and 55 for the seven drums, in ten groups.
+**EDIT again** jumps to the next group: the orange square moves one place to the right. **ALGORITHM** goes page by page, through all of
+them. The group is named in the top bar.
 
 | Group | What is there |
 | --- | --- |
@@ -406,11 +436,14 @@ Not everything here has been checked on real hardware. If one of these happens, 
 | Cutoff or Reso, moved on the SEQTRAK, shows a slightly different value | its own units are converted by a guess: `filt_conv`, `app/seqtrak.c`. A value set here is never changed |
 | Attack, decay or delay read back wrong | `prm_addr`, `app/seqtrak.c`, and the last field of the `CC(...)` entries in `map.h` |
 | OCT starts from the wrong family after power-on | the family read from the SEQTRAK, `fam_sysex`, `app/family.c` |
+| A kit: PRESETS does nothing, or changes another sound | `kit_send`, `app/kit.c`. The bank, 32 + the track, is Yamaha's; that the MIDI channel says which of the seven sounds comes from a try on one SEQTRAK |
+| A kit: pitch, attack, decay or EQ has no effect | `kit_addr`, `app/seqtrak.c`. The addresses were read on a SEQTRAK with `tools/kit_probe.py`, which shows what its own knobs change |
+| A kit: a key on EDIT plays another sound, or none | `SMP_NOTE`, the same as the SAMPLER's |
 | A change of type is refused, or its message is wrong | `type_sysex`, `app/type.c`: only the answer "done" has been seen by seqtrak-docs, the others come from their names |
 | Track setup shows -- or a wrong type | `01 1p 3C`, `P_TYPE` in `app/map.h`. It takes SEQTRAK OS 2.00 |
 | DX: a knob on pages 3 to 9 changes the number but not the sound | the addresses `48 09 xx` and `49 o9 xx`, `app/map.h` |
 | Drum or synth: a knob on EDIT changes the number but not the sound | its address in `app/deep.h`; first check that the layer is on |
-| Sampler: a white key on EDIT plays the wrong sample, or none | `SMP_NOTE`, `app/seqtrak.c`: 60 comes from a user's report, 72 is the other likely value |
+| Sampler: a key on EDIT plays the wrong sample, or none | `SMP_NOTE`, `app/seqtrak.c`: 60 comes from a user's report, 72 is the other likely value |
 | Sampler: the wrong sample answers | `prm_addr` (F_PAD) |
 | A paste does nothing, or lands elsewhere | `AD_COPY` and `AD_PASTE`, `app/copy.c` |
 | No activity bar moves while the SEQTRAK plays | `act_note` calls in `midi_msg`, `app/seqtrak.c`, and `00 00 0E` in `link_hello` |

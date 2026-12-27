@@ -150,6 +150,8 @@ void app_say(const char *a, const char *b)
 static const page_t *page_now(uint32_t *n)
 {
     const page_t *p = pages_of(ui.page, ttype(ui.trk), n);
+    if (p == PG_DRUM && val[ui.trk][P_TYPE] == 3 && known[ui.trk][P_TYPE])
+        p = PG_KIT;                      /* as many pages: *n holds */
     if (ui.sub >= *n)
         ui.sub = 0;
     return &p[ui.sub];
@@ -234,12 +236,15 @@ static void settings_load(void)
 
 #include "family.c"
 #include "type.c"
+#include "kit.c"
 #include "keys.c"
 
 /* ------------------------------------------------------------- snapshots --- */
 static uint32_t snap_has(uint32_t t, uint32_t i)       /* does the chosen scope include this setting? */
 {
     int32_t sc = get(P_SCOPE, 0);
+    if (kit_addr(SNAP_P[i], t))          /* a kit: these belong to the sound chosen, not to the track */
+        return 0;
     return sc == 2 || (sc == 1 && i < SNAP_MIX) || (sc == 0 && t == ui.trk);
 }
 static uint8_t snap_get(uint32_t p, uint32_t t)        /* the effects' settings as 0 to 127: their ranges depend on the effect */
@@ -323,7 +328,7 @@ static void lfo_run(uint32_t now)
     for (t = 0; t < NT; t++) {
         uint32_t p = LFO_DEST[get(P_LDEST, t)];
         int32_t depth = get(P_LDEPTH, t), v;
-        if (!depth || !linked())
+        if (!depth || !linked() || kit_addr(p, t))
             continue;
         v = get(p, t) + (int32_t)(lfo_wave((uint32_t)get(P_LWAVE, t), ui.beat, LFO_BEATS[get(P_LSPEED, t)]) * (float)depth * 0.63f);
         v = clamp(v, PRM[p].min, PRM[p].max);
@@ -336,7 +341,7 @@ static void lfo_run(uint32_t now)
 static void lfo_release(uint32_t t)      /* the target goes back to its knob's value */
 {
     uint32_t p = LFO_DEST[get(P_LDEST, t)];
-    if (get(P_LDEPTH, t))
+    if (get(P_LDEPTH, t) && !kit_addr(p, t))
         dirty[t][p] = 1;
     ui.lfo_out[t] = -1;
 }
@@ -355,11 +360,13 @@ static void track_set(uint32_t t)
     sx_burst = 1;
     (void)deep_flush();
     sx_burst = 0;
+    kit_leave();
     ui.trk = t;
     deep_forget();
     set.track = (uint8_t)t;
     morph_drop();
     ask_track(t);
+    kit_enter();                         /* kit.c */
     settings_save_soon();
     redraw();
 }
@@ -376,6 +383,9 @@ static void page_open(uint32_t b)
     } else {
         ui.page = b;
         ui.sub = 0;
+        if (kit_keys())                  /* a kit: straight to its seven sounds */
+            while (page_now(&n)->g != G_XLAYER)
+                ui.sub++;
     }
     redraw();
 }
@@ -554,7 +564,7 @@ static void key_down(uint32_t k, uint32_t vel)
     ui.used = 1;
     if (oc.t && !oc.both) {              /* OCT held: white 1 to 15, a sound family */
         for (i = 0; i < NFAM; i++)
-            if (WK[i] == k)
+            if (WK[i] == k && !parts_open())
                 fam_choose(i, 0);
         return;
     }
@@ -576,15 +586,18 @@ static void key_down(uint32_t k, uint32_t vel)
                 copy_key(1, i);
         return;
     }
-    if (smp_keys()) {                    /* EDIT on SAMPLER: white 1 to 7, the sample to edit, played too */
-        for (i = 0; i < NSMP; i++)
-            if (WK[i] == k) {
+    if (smp_keys() || kit_keys()) {      /* EDIT on SAMPLER or on a kit: C to F#, the one to edit, played too */
+        i = k - SMP_KEY;
+        if (k >= SMP_KEY && i < NSMP) {
+            if (kit_keys())
+                kit_choose(i);
+            else
                 smp_choose(i + 1u);
-                ui.knote[k] = (uint8_t)(SMP_NOTE + i);
-                ui.kch[k] = (uint8_t)ui.trk;
-                midi_out(0x90u | ui.trk, SMP_NOTE + i, vel ? vel : 1u);
-                act_note(ui.trk, SMP_NOTE + i, vel ? vel : 1u);
-            }
+            ui.knote[k] = (uint8_t)(SMP_NOTE + i);
+            ui.kch[k] = (uint8_t)ui.trk;
+            midi_out(0x90u | ui.trk, SMP_NOTE + i, vel ? vel : 1u);
+            act_note(ui.trk, SMP_NOTE + i, vel ? vel : 1u);
+        }
         return;
     }
     if (op_keys())                       /* EDIT on DX, an operator's page: white 1 to 4, the operator */
@@ -599,7 +612,7 @@ static void key_down(uint32_t k, uint32_t vel)
                 layer_choose(i);
                 return;
             }
-    note = clamp(53 + (int32_t)k + 12 * set.kbd_oct, 0, 127);
+    note = clamp((int32_t)(KEY_NOTE + k) + 12 * set.kbd_oct, 0, 127);
     ui.knote[k] = (uint8_t)note;
     ui.kch[k] = (uint8_t)ui.trk;
     ui.last_vel = (uint8_t)(vel ? vel : 1u);
@@ -701,7 +714,8 @@ static void input(void)
             ui.sub = (uint32_t)(((int32_t)ui.sub + e) % (int32_t)n + (int32_t)n) % n;
             redraw();
         } else if (k == EN_PRESET) {
-            if (oc.t && !oc.both)
+            if (parts_open()) {          /* a kit or the SAMPLER, on another page: EDIT (kit.c) */
+            } else if (oc.t && !oc.both)
                 fam_turn(e);
             else if (snd_ok())
                 snd_choose((uint32_t)clamp(set.snd[ui.trk] + e * (fast < 35u ? 5 : 1), (int32_t)snd_lo(ui.trk), (int32_t)snd_hi(ui.trk)), 120);
@@ -733,9 +747,9 @@ static void lights(void)
         }
     } else if (ui.page == B_REC) {
         copy_lights(&k, &dim, WK, BK);
-    } else if (smp_keys()) {             /* lit: the sample being edited; dim: the six others */
+    } else if (smp_keys() || kit_keys()) {             /* lit: the one being edited; dim: the six others */
         for (i = 0; i < NSMP; i++)
-            *(i + 1u == set.pad ? &k : &dim) |= 1u << WK[i];
+            *(i == (kit_keys() ? xl : set.pad - 1u) ? &k : &dim) |= 1u << (SMP_KEY + i);
     } else if (op_keys()) {              /* lit: the operator being edited; dim: the three others */
         k = ui.keys;
         for (i = 0; i < NOP; i++)
@@ -883,7 +897,24 @@ void app_frame(void)
 int app_expect(const char *what, int *got)
 {
     uint32_t n;
-    if (!strcmp(what, "fxfit")) {        /* Mute & FX: the effects whose name would touch the page's title */
+    if (!strcmp(what, "sqfit")) {        /* EDIT: the pages whose title would touch the squares */
+        static const page_t *const PP[2] = {PG_SYNTH, PG_DRUM};
+        static const uint32_t PN[2] = {sizeof PG_SYNTH / sizeof PG_SYNTH[0], sizeof PG_DRUM / sizeof PG_DRUM[0]};
+        uint32_t i, k, c;
+        *got = 0;
+        for (k = 0; k < 2u; k++)
+            for (i = 0; i < PN[k]; i++) {
+                char b[48] = "";
+                int32_t w;
+                title_cat(b, PP[k][i].title);
+                w = text_w(&FONT_S, b);
+                c = NSEC;
+                if (232 - (int32_t)c * 11 < 8 + w + 4) {
+                    (*got)++;
+                    printf("  %s: %d wide, %u squares, %d too much\n", b, (int)w, (unsigned)c, (int)(12 + w - 232 + (int32_t)c * 11));
+                }
+            }
+    } else if (!strcmp(what, "fxfit")) {        /* Mute & FX: the effects whose name would touch the page's title */
         uint32_t i;
         *got = 0;
         for (i = 0; i < NFX; i++)

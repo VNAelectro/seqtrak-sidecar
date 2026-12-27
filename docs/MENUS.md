@@ -5,8 +5,9 @@
 Every page of Sidecar, with what KNOB1 to KNOB4 set on it.
 
 - **A button opens its family of pages.** Pressed again, it moves on one page.
-- **ALGORITHM** goes through the pages of the family, both ways. The small squares at the top right show where you are.
-- **SELECT** changes the track, **PRESETS** its sound, on every page.
+- **ALGORITHM** goes through the pages of the family, both ways. The small squares at the top right show where you are. On EDIT, for drums and synths,
+  they are the ten groups: each press of EDIT moves one to the right.
+- **SELECT** changes the track, **PRESETS** its sound, on every page. On a kit or the SAMPLER, PRESETS opens EDIT first.
 - The batteries are always at the top right: the FM-1's in bars, then the SEQTRAK's in percent. Left of them, when it is useful: the
   track's MIDI channel, or the group of pages on EDIT.
 
@@ -180,7 +181,7 @@ What EDIT shows depends on the active track.
 </details>
 
 <details>
-<summary><b>Sound LFO</b>: LFO · LFO fades · LFO start · LFO targets 1 and 2 · LFO target 3 · User wave 1-4 · User wave 5-8 · User wave 9-12 · User wave 13-16</summary>
+<summary><b>Sound LFO</b>: LFO · LFO fades · LFO start · LFO targets 1, 2 · LFO target 3 · User wave 1-4 · User wave 5-8 · User wave 9-12 · User wave 13-16</summary>
 
 ![Sound LFO](images/menus/synth-03.png)
 
@@ -189,7 +190,7 @@ What EDIT shows depends on the active track.
 | **LFO** | Wave | Speed | Sync | Tempo |
 | **LFO fades** | Delay | Fade in | Hold | Fade out |
 | **LFO start** | Restart | Play | Phase | Random |
-| **LFO targets 1 and 2** | Target 1 | Depth 1 | Target 2 | Depth 2 |
+| **LFO targets 1, 2** | Target 1 | Depth 1 | Target 2 | Depth 2 |
 | **LFO target 3** | Target 3 | Depth 3 | Steps | Slope |
 | **User wave 1-4** | Step 1 | Step 2 | Step 3 | Step 4 |
 | **User wave 5-8** | Step 5 | Step 6 | Step 7 | Step 8 |
@@ -199,7 +200,7 @@ What EDIT shows depends on the active track.
 </details>
 
 <details>
-<summary><b>Sound EQ</b>: EQ low · EQ high · EQ out and effect · 3-band EQ low, high · 3-band EQ mid</summary>
+<summary><b>Sound EQ</b>: EQ low · EQ high · EQ out and effect · 3-band low, high · 3-band mid</summary>
 
 ![Sound EQ](images/menus/synth-04.png)
 
@@ -208,13 +209,13 @@ What EDIT shows depends on the active track.
 | **EQ low** | Type | Freq. | EQ low | Q |
 | **EQ high** | Type | Freq. | EQ high | Q |
 | **EQ out and effect** | EQ out | Effect |  |  |
-| **3-band EQ low, high** | Low freq. | Low gain | High freq. | High gain |
-| **3-band EQ mid** | Mid freq. | Mid gain | Mid Q |  |
+| **3-band low, high** | Low freq. | Low gain | High freq. | High gain |
+| **3-band mid** | Mid freq. | Mid gain | Mid Q |  |
 
 </details>
 
 <details>
-<summary><b>Layer</b>: Layer · Layer wave · Layer zone · Layer playing · Layer delay · Layer pan moves · Layer level by touch</summary>
+<summary><b>Layer</b>: Layer · Layer wave · Layer zone · Layer playing · Layer delay · Layer pan moves · Layer by touch</summary>
 
 ![Layer](images/menus/synth-05.png)
 
@@ -226,12 +227,12 @@ What EDIT shows depends on the active track.
 | **Layer playing** | Vel xfade | Plays on | Alt group | Effect |
 | **Layer delay** | Key delay | Sync | Tempo |  |
 | **Layer pan moves** | Random | Alternate | By key |  |
-| **Layer level by touch** | Vel sens | Vel offset | Vel curve | By key |
+| **Layer by touch** | Vel sens | Vel offset | Vel curve | By key |
 
 </details>
 
 <details>
-<summary><b>Layer amp</b>: Amp times · Amp levels · Amp times, by touch · Release and pedal · Level by key, points · Level by key, offsets</summary>
+<summary><b>Layer amp</b>: Amp times · Amp levels · Amp times, touch · Release and pedal · Level key points · Level key offsets</summary>
 
 ![Layer amp](images/menus/synth-06.png)
 
@@ -239,10 +240,10 @@ What EDIT shows depends on the active track.
 | --- | --- | --- | --- | --- |
 | **Amp times** | Attack | Decay 1 | Decay 2 | Release |
 | **Amp levels** | Start | Atk lvl | Dec 1 lvl | Dec 2 lvl |
-| **Amp times, by touch** | Acts on | Vel sens | By key | Center |
+| **Amp times, touch** | Acts on | Vel sens | By key | Center |
 | **Release and pedal** | Half pedal | Pedal time | Rel key |  |
-| **Level by key, points** | Point 1 | Point 2 | Point 3 | Point 4 |
-| **Level by key, offsets** | Offset 1 | Offset 2 | Offset 3 | Offset 4 |
+| **Level key points** | Point 1 | Point 2 | Point 3 | Point 4 |
+| **Level key offsets** | Offset 1 | Offset 2 | Offset 3 | Offset 4 |
 
 </details>
 
@@ -264,7 +265,7 @@ What EDIT shows depends on the active track.
 </details>
 
 <details>
-<summary><b>Layer filter</b>: Filter · High-pass and pair · Filter by touch · Filter env times · Filter env levels · Filter env release · Filter env by touch · Filter env by key · Cutoff by key, points · Cutoff by key, offsets</summary>
+<summary><b>Layer filter</b>: Filter · High-pass and pair · Filter by touch · Filter env times · Filter env levels · Filter env release · Filter env by touch · Filter env by key · Cutoff key points · Cutoff key offsets</summary>
 
 ![Layer filter](images/menus/synth-08.png)
 
@@ -278,8 +279,8 @@ What EDIT shows depends on the active track.
 | **Filter env release** | Release | Rel lvl | Env depth |  |
 | **Filter env by touch** | Acts on | Time vel | Depth vel | Vel curve |
 | **Filter env by key** | Time key | Center |  |  |
-| **Cutoff by key, points** | Point 1 | Point 2 | Point 3 | Point 4 |
-| **Cutoff by key, offsets** | Offset 1 | Offset 2 | Offset 3 | Offset 4 |
+| **Cutoff key points** | Point 1 | Point 2 | Point 3 | Point 4 |
+| **Cutoff key offsets** | Offset 1 | Offset 2 | Offset 3 | Offset 4 |
 
 </details>
 
@@ -351,7 +352,7 @@ On the Operator pages, white keys 1 to 4 choose the operator.
 | **Sample sound** | Pitch | Level | Attack | Decay |
 | **Pitch envelope** | Atk level | Atk time | Dec level | Dec time |
 
-White keys 1 to 7 choose the sample.
+The first C, then C#, D, D#, E, F and F#, choose sample 1 to 7.
 
 ## ARP: the arpeggiator
 
