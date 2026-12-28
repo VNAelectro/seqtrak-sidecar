@@ -123,7 +123,7 @@ static void bat_left_text(char *b)
     char x[12];
     b[0] = 0;
     if (!linked() || bat.sq < 0) {
-        text_cat(b, !linked() ? "Not connected" : set.readback ? "Not read yet" : "Readback is off");
+        text_cat(b, !linked() ? "Not connected" : "Not read yet");
         return;
     }
     if (bat.dir > 0) {
@@ -154,4 +154,4 @@ static void bat_left_text(char *b)
     }
     text_cat(b, "left");
 }
-static const char *bat_head(void) { return linked() ? "Connected to the SEQTRAK" : "SEQTRAK not connected"; }
+static const char *bat_head(void) { return !link_up() ? "SEQTRAK not connected" : lk == L_BT ? "Connected by Bluetooth" : "Connected by USB-C cable"; }

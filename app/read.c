@@ -9,11 +9,10 @@
 enum { R_NAME = 0, R_ON = NALL, R_CHAR = NALL + 8, R_PROJ = R_CHAR + SNAME, R_GATE, R_BATT, NR };
 #define RD_SLOTS 3u
 #define RD_TRIES 8u
-#define RD_WAIT 150u                     /* ms without an answer: ask again */
+#define RD_WAIT (lk == L_BT ? 300u : 150u)                     /* ms without an answer: ask again */
 #define RD_GAP 4u                        /* ms between two questions */
 #define RD_POLL 60u                      /* the same when all is read */
-#define AD_PROJ SX_AD(0x01, 0x10, 0x15)
-#define AD_GATE 0x00000Fu
+#define AD_GATE (lk == L_BT ? 0x000013u : 0x00000Fu)           /* CC, Bank Select, Program Change: over Bluetooth, over USB */
 #define NCHK 24u
 static uint8_t rq[NT][NP], rqx[NR - NP]; /* how many times it may still be asked */
 static struct {
@@ -141,7 +140,7 @@ static void rd_twice(uint32_t now)
 static void rd_check(uint32_t p, uint32_t t)           /* a change went out: read it back once the knob rests */
 {
     uint32_t i, k = NCHK;
-    if (!set.readback || (p < NP && !readable(p, t)))
+    if ((p < NP && !readable(p, t)))
         return;
     for (i = 0; i < NCHK; i++) {
         if (rd.chk[i].on && rd.chk[i].p == p && rd.chk[i].t == t)
@@ -241,7 +240,7 @@ static void rd_poll(uint32_t now)
         p = pg->k[rd.k_page++ % 4u];
         if (p == P_GLS)
             p = rd.k_page & 4u ? P_GLIDE : P_GLT;
-        if (p == P_NONE || (p < NP && !readable(p, t)))
+        if (p == P_NIL || (p < NP && !readable(p, t)))
             p = NR;
     } else if (turn == 1u) {
         p = rd.k_page & 8u ? (uint32_t)R_NAME : (uint32_t)R_PROJ;
@@ -284,7 +283,7 @@ static void read_run(uint32_t now)
         return;
     pg = page_now(&n);
     for (k = 0; k < 4u; k++)             /* what is on screen first */
-        if (pg->k[k] != P_NONE && rd_try(pg->k[k], ui.trk, now))
+        if (pg->k[k] != P_NIL && rd_try(pg->k[k], ui.trk, now))
             return;
     if (rd_try(R_NAME, ui.trk, now))
         return;
@@ -388,25 +387,25 @@ static int read_sysex(uint32_t a, const uint8_t *d, uint32_t n)
     return 1;
 }
 
-/* the SEQTRAK's MIDI switches, for USB. Off, the last one also stops its answers: said again until it answers, since a message can get lost */
+/* the SEQTRAK's MIDI switches, for the link in use. Off, the last one also stops its answers: said again until it answers, since a message can get lost */
 static void link_hello(uint32_t now)
 {
     uint8_t cc = 0x70, sx = 1;
     rd.hello = now + 1000u;
-    (void)sx_write(0x000010u, &sx, 1);   /* send SysEx */
-    (void)sx_write(0x00000Eu, &sx, 1);   /* send notes (on out of the box; the activity bars need them) */
+    (void)sx_write(lk == L_BT ? 0x000014u : 0x000010u, &sx, 1);   /* send SysEx */
+    (void)sx_write(lk == L_BT ? 0x000012u : 0x00000Eu, &sx, 1);   /* send notes (on out of the box; the activity bars need them) */
     (void)sx_write(AD_GATE, &cc, 1);     /* send CC, Bank Select and Program Change */
     rd_want(R_PROJ, 0, RD_TRIES);
     rd_want(R_GATE, 0, RD_TRIES);
 }
-static void read_start(void)             /* on connection, or when Readback is turned on */
+static void read_start(void)             /* on connection */
 {
     rd_reset();
     hello_t = (plat_ms() + 700u) | 1u;
 }
 static void link_run(uint32_t now)
 {
-    uint32_t id = linked() ? (set.usb_host ? 1u : plat_usb_session()) : 0u, t, p;
+    uint32_t id = link_no(), t, p;
     if (id != link_id) {                 /* plugged or unplugged */
         link_id = id;
         link_seen = 0;
@@ -423,7 +422,7 @@ static void link_run(uint32_t now)
         read_start();
         redraw();
     }
-    if (!id || !set.readback || (hello_t && (int32_t)(now - hello_t) < 0))
+    if (!id || (hello_t && (int32_t)(now - hello_t) < 0))
         return;
     if (hello_t || (!link_seen && (int32_t)(now - rd.hello) >= 0 && !rd_blind())) {
         hello_t = 0;

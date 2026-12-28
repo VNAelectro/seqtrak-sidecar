@@ -69,7 +69,7 @@ static int deep_flush(void)              /* 0: no more room */
 /* turning a knob before its value is read would make the sound jump: wait for the answer, unless none comes */
 static int deep_wait(uint32_t p)
 {
-    return linked() && set.readback && !xknown[p - NP] && (*rq_of(p, 0) || rd_flying(p, 0) >= 0);
+    return linked() && !xknown[p - NP] && (*rq_of(p, 0) || rd_flying(p, 0) >= 0);
 }
 
 /* an answer about one of these settings; 1: it was */

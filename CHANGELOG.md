@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0
+- The FM-1 can now reach the SEQTRAK over Bluetooth, without the cable: hold ALL and press SWING on the SEQTRAK, each time it is switched
+  on.
+- Nothing to set: the cable and Bluetooth are both watched all the time, and the cable has priority.
+- While no SEQTRAK is connected, an orange band on every page says how to connect it. "Connected" then shows, with the way used.
+- GLO lost its Connection page, with the USB and Readback settings. The FM-1 no longer acts as a USB host.
+- Bluetooth slows down the refresh of the display a little compared with the cable. The controls stay just as responsive.
+- Over Bluetooth the FM-1 runs on its own battery, and the SEQTRAK takes one connection at a time: the FM-1 or Yamaha's app.
+
 ## 0.16.0
 - A drum track turned into a kit: on EDIT, the keys C to F# choose and play one of its seven sounds. PRESETS and the sound families
   change that one.

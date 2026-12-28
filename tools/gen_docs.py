@@ -14,7 +14,7 @@ GREY = (128, 132, 137)
 SLIDERS = "".join(f"midi {c} {n:02X} {v:02X}\n" for c, n, v in
                   [("B7", 0x1C, 0x50)])
 SMP = "sysex F0 43 10 7F 1C 0C 50 0A 00 00 56 6F 63 61 6C 20 31 F7\n"
-DARK = "tap GLO\nturn ALGO 3 100\nturn K1 1 100\nwait 60\ntap HOME\nwait 100\n"
+DARK = "tap GLO\nturn ALGO 2 100\nturn K1 1 100\nwait 60\ntap HOME\nwait 100\n"
 
 def run(script, wait=9000, dark=False, **env):
     """Plays a script on the simulator; its screenshots, by name."""
@@ -50,7 +50,7 @@ PG = {n: pages(n) for n in "HOME SEL ENV LFO DRUM SYNTH DX SMP FX ARP SEQ GLO SA
 assert all(PG.values()) and len(PG["SYNTH"]) > 50, "map.h or deep.h: pages not understood"
 
 def label(p, page):
-    if p == "P_NONE":
+    if p == "P_NIL":
         return ""
     if p == "P_FX1" and page == "Mute & FX":
         return "Effect"
@@ -83,10 +83,10 @@ sheet("menus/env-lfo", walk("ENV", 1) + walk("LFO", 1, "tap LFO\nturn K4 12 60\n
 sheet("menus/arp", walk("ARP", 2))
 sheet("menus/seq", walk("SEQ", 2))
 sheet("menus/save", walk("SAVE", 1))
-g = walk("GLO", 6, "key w5 down 96\nwait 100\nkey w5 up\nwait 60\n")
-vel = run("tap GLO\nturn ALGO 4 100\nturn K1 1 100\nwait 100\nkey w5 down 100\nwait 60\nkey w5 up\nwait 100\nshot a.png\n")["a"]
+g = walk("GLO", 5, "key w5 down 96\nwait 100\nkey w5 up\nwait 60\n")
+vel = run("tap GLO\nturn ALGO 3 100\nturn K1 1 100\nwait 100\nkey w5 down 100\nwait 60\nkey w5 up\nwait 100\nshot a.png\n")["a"]
 sheet("menus/glo", g, 3)
-sheet("velocity", [g[4], vel])
+sheet("velocity", [g[3], vel])
 bat = [run("tap GLO\nturn ALGO -1 100\nwait 480000\nshot a.png\n", SIDECAR_FAKE_BATT="82,100", SIDECAR_FM_BATT="570")["a"],
        run("wait 30000\ntap GLO\nturn ALGO -1 100\nwait 500000\nshot a.png\n", SIDECAR_FAKE_BATT="21,125", SIDECAR_FM_BATT="540")["a"]]
 sheet("batteries", bat)
@@ -110,7 +110,7 @@ f = run("turn SELECT -6 100\nwait 2000\npress OCT+\nwait 500\nshot a.png\nreleas
 sheet("families", [f["a"], f["b"], f["c"]])
 a = run("turn SELECT 2 100\nwait 1500\ntap EDIT\nwait 900\nturn K1 -12 200\nwait 700\n" + "".join(f"shot a{i:02d}.png\nturn K1 1 200\nwait 700\n" for i in range(12)))
 sheet("algorithms", [a[f"a{i:02d}"] for i in range(12)])
-t = "tap HOME\nwait 100\n" + NOTES + "shot b.png\ntap GLO\nturn ALGO 3 100\nwait 100\nshot c.png\n"
+t = "tap HOME\nwait 100\n" + NOTES + "shot b.png\ntap GLO\nturn ALGO 2 100\nwait 100\nshot c.png\n"
 li, dk = run(t), run(t, dark=True)
 li["b"].save(IMG / "theme-light.png"); dk["b"].save(IMG / "theme-dark.png")
 sheet("themes", [li["c"], dk["c"]])
@@ -154,7 +154,7 @@ boot = "".join(f"wait 50\nshot f{i:03d}.png\n" for i in range(1, 76))
 r = run(boot, 0, SIDECAR_FAKE="", SIDECAR_FAKE_DEMO="")
 gif("boot", list(r.values()), 50, 1500)
 with tempfile.TemporaryDirectory() as d:                             # the same with a flash that says Dark
-    run(f"tap GLO\nturn ALGO 3 100\nturn K1 1 100\nwait 4500\nflash_dump {d}/dark.img\n", 5500, SIDECAR_FAKE="", SIDECAR_FAKE_DEMO="")
+    run(f"tap GLO\nturn ALGO 2 100\nturn K1 1 100\nwait 4500\nflash_dump {d}/dark.img\n", 5500, SIDECAR_FAKE="", SIDECAR_FAKE_DEMO="")
     r = run(boot, 0, SIDECAR_FAKE="", SIDECAR_FAKE_DEMO="", FM1B_FLASH=f"{d}/dark.img")
 gif("boot-dark", list(r.values()), 50, 1500)
 
@@ -245,7 +245,7 @@ The first C, then C#, D, D#, E, F and F#, choose sample 1 to 7.
 No Octave on the drum tracks and the SAMPLER.
 
 ## GLO: the project and the FM-1
-""", pic("menus/glo", "Project, System, Connection, Display, Key velocity, Batteries"), table(PG["GLO"]), """
+""", pic("menus/glo", "Project, System, Display, Key velocity, Batteries"), table(PG["GLO"]), """
 Hold GLO on the Project page: load the chosen project. Anything not saved on the SEQTRAK is lost.
 
 ## SAVE: the snapshots

@@ -1,0 +1,9 @@
+# on Bluetooth, something else is plugged in, a computer or a charger that talks: Bluetooth stays
+usb unplug
+wait 9000
+expect link 1
+usb plug
+wait 6000
+expect link 1
+expect linked 1
+expect ble_dev 4

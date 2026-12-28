@@ -1,0 +1,16 @@
+# what goes out over Bluetooth, without the simulated SEQTRAK: a note, a control change; nothing on the cable
+usb unplug
+wait 7500
+tap HOME
+wait 40
+expect linked 1
+expect link 1
+out
+key b4 down
+wait 60
+key b4 up
+wait 60
+expect_out BLE-DEV B4 17 7F
+midi BLE-DEV B7 4A 21
+wait 60
+expect k1 33

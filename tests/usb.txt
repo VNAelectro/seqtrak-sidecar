@@ -1,20 +1,28 @@
-# no SEQTRAK on the USB: the counters, and a new try every ten quiet seconds
+# no SEQTRAK on the USB: the red text, and a new try every ten quiet seconds
 usb unplug
 wait 5500
-tap GLO
-wait 60
-turn ALGO 2 200
-wait 60
-expect sub 2
 expect linked 0
+expect banner 1
+expect popup 0
 shot 1-none.png
-wait 12000
+wait 600
+shot 1-b.png
+wait 2000
+shot 1-c.png
+wait 600
+shot 1-d.png
+wait 8300
 expect usbtries 1
 wait 10000
 expect usbtries 2
 usb plug
 wait 500
 expect linked 1
-shot 2-linked.png
-wait 15000
+expect banner 0
+expect popup 1
+shot 2-popup.png
+wait 2500
+expect popup 0
+shot 3-linked.png
+wait 12500
 expect usbtries 2

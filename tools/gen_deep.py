@@ -230,7 +230,7 @@ for w, n in ((Y, "DEEP_SYNTH"), (D, "DEEP_DRUM")):
     if w == D:
         o += ["", "#define DEEP_DRUM \\"]
     for s, t, g, ks in pages[w]:
-        ks = ks + ["P_NONE"] * (4 - len(ks))
+        ks = ks + ["P_NIL"] * (4 - len(ks))
         o.append(f'    {{"{t}", G_{g}, {{{", ".join(ks)}, {s}}}}}, \\')
 # a kit: the drums' pages, but the first about a layer lists the seven sounds, with what the SEQTRAK's own knobs set for each
 o += ["", "#define DEEP_KIT \\"]

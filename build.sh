@@ -6,4 +6,4 @@ set -e
 cd "$(dirname "$0")"
 # one change to the USB driver under fm1-base, once (patches/usb-address.patch says why)
 grep -q "SIDECAR: the address" base/bsp/chip/usb.c || patch -s -p1 -d base/bsp < patches/usb-address.patch
-exec "${PYTHON:-python3}" base/tools/build.py app --no-ble "$@"
+exec "${PYTHON:-python3}" base/tools/build.py app "$@"

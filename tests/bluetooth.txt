@@ -1,0 +1,28 @@
+# no cable: found and connected over Bluetooth, nothing to choose; lost, it comes back
+usb unplug
+wait 700
+expect banner 1
+wait 2800
+expect link 1
+expect linked 1
+expect ble_dev 4
+wait 8000
+turn SELECT -1 200
+expect track 7
+wait 3000
+expect unread 0
+expect wrong 0
+expect banner 0
+expect popup 0
+expect bt_drop 1
+wait 60
+expect linked 0
+expect banner 1
+shot lost.png
+wait 1700
+expect linked 1
+expect popup 1
+shot again.png
+wait 15000
+expect link 1
+expect unread 0

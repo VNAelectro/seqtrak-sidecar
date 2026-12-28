@@ -13,9 +13,9 @@ key b10 up
 wait 60
 expect_out USB 97 4E 64
 tap GLO
-turn ALGO 4 200
+turn ALGO 3 200
 wait 60
-expect sub 4
+expect sub 3
 expect k1 0
 expect k2 100
 shot 1-fixed.png
@@ -73,7 +73,7 @@ wait 4500
 reboot
 wait 5500
 tap GLO
-turn ALGO 4 200
+turn ALGO 3 200
 wait 60
 expect k1 1
 expect k2 96

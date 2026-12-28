@@ -1,0 +1,17 @@
+# on Bluetooth, then the cable: it wins, and Bluetooth lets the SEQTRAK go. Cable out: Bluetooth again
+usb unplug
+wait 9000
+expect link 1
+usb plug
+wait 2500
+expect link 0
+expect linked 1
+expect ble_dev 0
+wait 6000
+expect link 0
+expect ble_dev 0
+expect unread 0
+usb unplug
+wait 6000
+expect link 1
+expect linked 1

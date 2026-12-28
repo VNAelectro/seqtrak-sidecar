@@ -58,7 +58,7 @@ static void snd_heard(uint32_t t) { oc.sure[t] = 1; }        /* chosen on the SE
 static void fam_ask(void)                /* which family is loaded? asked only when the FM-1 did not choose the sound */
 {
     oc.trk = (uint8_t)ui.trk;
-    if (linked() && set.readback && !oc.sure[ui.trk] && TRK[ui.trk].type != T_SMP && type_of(ui.trk) != 3u)
+    if (linked() && !oc.sure[ui.trk] && TRK[ui.trk].type != T_SMP && type_of(ui.trk) != 3u)
         (void)sx_ask(0x310067u + (ui.trk << 8));
 }
 static int fam_sysex(uint32_t a, const uint8_t *d, uint32_t n)

@@ -2,7 +2,7 @@
 /* The dialogue with the SEQTRAK. CC for the sound, SysEx for the rest (SEQTRAK Data List, MIDI Data Format):
  *   change a parameter     F0 43 10 7F 1C 0C ah am al dd.. F7
  *   request it             F0 43 30 7F 1C 0C ah am al F7   (the SEQTRAK answers with a change)
- * Out of the box the SEQTRAK sends notes over USB, but neither CC nor SysEx: link_hello turns that on when Readback is On. */
+ * Out of the box the SEQTRAK sends notes over USB, but neither CC nor SysEx: link_hello turns that on. */
 
 
 static uint32_t link_seen;               /* the last time the SEQTRAK spoke SysEx (0: never) */
@@ -25,8 +25,6 @@ static void smp_forget(uint32_t e)       /* another sample in slot e, 0 to 6 */
         smp_want();
 }
 
-static int linked(void) { return set.usb_host ? plat_usb_host_state() == USBH_CONNECTED : plat_usb_session() != 0; }
-
 #ifdef PLAT_HOST
 static int fk_on(void);
 static void fk_midi(uint32_t st, uint32_t d1, uint32_t d2);
@@ -39,7 +37,7 @@ static void midi_out(uint32_t st, uint32_t d1, uint32_t d2)
         fk_midi(st, d1, d2);
 #endif
     uint32_t cin = st >= 0xF8u ? 0xFu : st >> 4;
-    plat_midi_send(cin | st << 8 | (d1 & 0x7Fu) << 16 | (d2 & 0x7Fu) << 24, TO_USB);
+    plat_midi_send(cin | st << 8 | (d1 & 0x7Fu) << 16 | (d2 & 0x7Fu) << 24, link_to());
 }
 
 static int sysex_out(const uint8_t *f, uint32_t n)     /* F0 .. F7; 0: sent */
@@ -51,14 +49,14 @@ static int sysex_out(const uint8_t *f, uint32_t n)     /* F0 .. F7; 0: sent */
         return 0;
     }
 #endif
-    if (!set.usb_host)
+    if (lk == L_USB)
         return plat_sysex_room() >= n + 3u ? plat_sysex_send(f, n) : -1;
-    if (plat_midi_out_room(TO_USB) < n / 3u + 2u)
+    if (plat_midi_out_room(link_to()) < n / 3u + 2u)
         return -1;
-    for (i = 0; i < n; i += 3u) {        /* as host: the USB-MIDI packets one by one */
+    for (i = 0; i < n; i += 3u) {        /* over Bluetooth: USB-MIDI packets, one by one */
         uint32_t left = n - i, cin = left > 3u ? 4u : 4u + left;
         plat_midi_send(cin | (uint32_t)f[i] << 8 | (left > 1u ? (uint32_t)f[i + 1u] << 16 : 0u) |
-                           (left > 2u ? (uint32_t)f[i + 2u] << 24 : 0u), TO_USB);
+                           (left > 2u ? (uint32_t)f[i + 2u] << 24 : 0u), link_to());
     }
     return 0;
 }
@@ -123,7 +121,7 @@ static uint32_t prm_addr(uint32_t p, uint32_t t, uint32_t base)
         base += t << 8;
     if (q->fl & F_ELM)
         return base | (uint32_t)xl << 12;              /* 41 ep xx, 42 ep xx: e = 0 to 7 */
-    if (p == P_LEN)
+    if (p == P_BARS)
         base += 2u * (uint32_t)get(P_PATT, t);
     if (TRK[t].type == T_DX && p == P_ATT)
         base = 0x311001u + (t << 8);                   /* DX: the carriers' attack and decay */
@@ -181,7 +179,7 @@ static int send_cc(uint32_t p, uint32_t t, int32_t v)
         d = v ? 127u : 0u;
     if (p == P_SOLO)
         d = v ? t + 1u : 0u;                           /* solo carries the track number */
-    if (plat_midi_out_room(TO_USB) < 8u)
+    if (!cc_room())
         return 0;
     midi_out(0xB0u | ch, PRM[p].a, d);
     return 1;
@@ -353,14 +351,14 @@ static void learn(uint32_t p, uint32_t t, int32_t v)   /* a value coming from th
     if (p == P_TYPE)
         type_learned(t, was);            /* type.c */
     if (p == P_PATT)
-        ask(P_LEN, t);
+        ask(P_BARS, t);
     redraw_soon();
 }
 
 static int copy_sysex(uint32_t a, const uint8_t *d, uint32_t n);
 static int type_sysex(uint32_t a, const uint8_t *d, uint32_t n);
 static int master_sysex(uint32_t a, const uint8_t *d, uint32_t n);
-int app_sysex(const uint8_t *p, uint32_t n)            /* the bytes between F0 and F7 */
+static int sx_in(const uint8_t *p, uint32_t n)         /* the bytes between F0 and F7 */
 {
     uint32_t a, k, t, len, x = 0, i;
     const uint8_t *d = p + 8;
@@ -498,34 +496,44 @@ static void midi_msg(uint32_t pkt)
     }
 }
 
-static void midi_in(void)
+static void midi_raw(uint32_t pkt)       /* over Bluetooth: raw packets, SysEx included */
 {
     static uint8_t sx[160];
     static uint32_t sn;
-    uint32_t pkt, cin, i, n;
-    int port;
-    while (plat_midi_in(&pkt, &port))
-        if (port == PORT_USB)
-            midi_msg(pkt);
-    while (plat_usb_host_rx(&pkt)) {     /* as host: raw packets, SysEx included */
-        cin = pkt & 0x0Fu;
-        if (cin >= 4u && cin <= 7u && (cin != 5u || sn)) {
-            n = cin == 4u ? 3u : cin - 4u;
-            for (i = 0; i < n; i++) {
-                uint8_t b = (uint8_t)(pkt >> (8u + 8u * i));
-                if (b == 0xF0u)
-                    sn = 0;
-                if (sn < sizeof sx)
-                    sx[sn++] = b;
-            }
-            if (cin != 4u) {
-                if (sn > 2u && sx[0] == 0xF0u && sx[sn - 1u] == 0xF7u)
-                    (void)app_sysex(sx + 1, sn - 2u);
+    uint32_t cin = pkt & 0x0Fu, i, n;
+    if (cin >= 4u && cin <= 7u && (cin != 5u || sn)) {
+        n = cin == 4u ? 3u : cin - 4u;
+        for (i = 0; i < n; i++) {
+            uint8_t b = (uint8_t)(pkt >> (8u + 8u * i));
+            if (b == 0xF0u)
                 sn = 0;
-            }
-        } else {
-            midi_msg(pkt);
+            if (sn < sizeof sx)
+                sx[sn++] = b;
         }
+        if (cin != 4u) {
+            if (sn > 2u && sx[0] == 0xF0u && sx[sn - 1u] == 0xF7u)
+                (void)sx_in(sx + 1, sn - 2u);
+            sn = 0;
+        }
+    } else {
+        midi_msg(pkt);
+    }
+}
+int app_sysex(const uint8_t *p, uint32_t n)            /* from the USB */
+{
+    if (n >= 9u && p[0] == 0x43u && (p[1] & 0x70u) == 0x10u && p[2] == 0x7Fu && p[3] == 0x1Cu && p[4] == 0x0Cu)
+        ul.ok = plat_usb_session();      /* a SEQTRAK is on the cable: link.c changes over */
+    return lk == L_USB ? sx_in(p, n) : 1;
+}
+static void midi_in(void)
+{
+    uint32_t pkt;
+    int port;
+    while (plat_midi_in(&pkt, &port)) {
+        if (port == PORT_USB && lk == L_USB)
+            midi_msg(pkt);
+        else if (port == PORT_BLE && lk == L_BT && plat_midi_in_from() == TO_BLE_DEV)
+            midi_raw(pkt);
     }
 }
 
@@ -620,7 +628,6 @@ static void value_text(uint32_t p, uint32_t t, char *b, int full)
     case V_SYNC: s = N_SYNC[v]; break;
     case V_MEM: s = N_MEM[v]; break;
     case V_SCOPE: s = N_SCOPE[v]; break;
-    case V_USB: s = N_USB[v]; break;
     case V_THEME: s = N_THEME[v]; break;
     case V_VEL: s = N_VEL[v]; break;
     case V_DXW: s = N_DXW[v]; break;

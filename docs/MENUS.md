@@ -79,7 +79,6 @@ SEQTRAK Sidecar
 ├─ GLO
 │  ├─ Project                 Project · Tempo · Proj vol · Patterns
 │  ├─ System                  Sync · Clock out · Click vol · Pad vel.
-│  ├─ Connection              USB · Readback
 │  ├─ Display                 Theme · Glow
 │  ├─ Key velocity            Velocity · Level
 │  └─ Batteries               Alert at
@@ -378,13 +377,12 @@ No Octave on the drum tracks and the SAMPLER.
 
 ## GLO: the project and the FM-1
 
-![Project, System, Connection, Display, Key velocity, Batteries](images/menus/glo.png)
+![Project, System, Display, Key velocity, Batteries](images/menus/glo.png)
 
 | Page | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
 | --- | --- | --- | --- | --- |
 | **Project** | Project | Tempo | Proj vol | Patterns |
 | **System** | Sync | Clock out | Click vol | Pad vel. |
-| **Connection** | USB | Readback |  |  |
 | **Display** | Theme | Glow |  |  |
 | **Key velocity** | Velocity | Level |  |  |
 | **Batteries** | Alert at |  |  |  |

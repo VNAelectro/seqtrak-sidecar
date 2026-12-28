@@ -1,7 +1,7 @@
 # screens.txt in the dark theme (made from it)
 wait 5500
 tap GLO
-turn ALGO 3 200
+turn ALGO 2 200
 turn K1 1 200
 wait 60
 tap HOME

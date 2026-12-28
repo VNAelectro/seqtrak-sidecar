@@ -7,7 +7,8 @@ H=app/build/host/sidecar_host
 F=0
 if python3 tests/check_registers.py; then echo "ok    registers"; else echo "FAIL  registers"; F=1; fi
 if ${CC:-cc} -std=c11 -O1 -w -D_GNU_SOURCE -Ibase/bsp/chip tests/usb_address_test.c -o app/build/usb_address_test -lm && app/build/usb_address_test > app/build/usb_address_test.log; then echo "ok    usb_address"; else echo "FAIL  usb_address"; F=1; fi
-for s in boot basic activity family home home_pages type_name sampler_keys edit_squares mute_leds copy master usb host_usb sampler_snap sample keys dx deep algorithms theme screens screens_dark; do
+if ${CC:-cc} -std=c11 -O1 -w -Ibase/bt/ble tests/ble_sysex_test.c -o app/build/ble_sysex_test && app/build/ble_sysex_test > app/build/ble_sysex_test.log; then echo "ok    ble_sysex"; else echo "FAIL  ble_sysex"; F=1; fi
+for s in boot basic activity family home home_pages type_name sampler_keys edit_squares mute_leds copy master usb sampler_snap sample keys dx deep algorithms theme screens screens_dark; do
     mkdir -p app/build/tests/$s
     if FM1B_FLASH= $H tests/$s.txt app/build/tests/$s > app/build/tests/$s.log 2>&1; then echo "ok    $s"; else echo "FAIL  $s"; grep -i fail app/build/tests/$s.log | head -20; F=1; fi
 done
@@ -38,4 +39,13 @@ for s in fx filter; do
     mkdir -p app/build/tests/$s
     if SIDECAR_FAKE=0 SIDECAR_FAKE_DEMO=1 FM1B_FLASH= $H tests/$s.txt app/build/tests/$s > app/build/tests/$s.log 2>&1; then echo "ok    $s"; else echo "FAIL  $s"; grep -i fail app/build/tests/$s.log | head -20; F=1; fi
 done
+# the cable or Bluetooth, by itself (app/link.c)
+bt() {
+    mkdir -p app/build/tests/$1
+    if env SIDECAR_BT=1 $2 $3 FM1B_FLASH= $H tests/$1.txt app/build/tests/$1 > app/build/tests/$1.log 2>&1; then echo "ok    $1"; else echo "FAIL  $1"; grep -i fail app/build/tests/$1.log | head -20; F=1; fi
+}
+bt bluetooth SIDECAR_FAKE=0
+bt bluetooth_out A=0
+bt bluetooth_computer SIDECAR_FAKE=0
+bt bluetooth_cable SIDECAR_FAKE=0 SIDECAR_BT_CABLE=1
 exit $F

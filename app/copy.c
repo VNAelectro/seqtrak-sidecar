@@ -275,7 +275,7 @@ static void copy_run(uint32_t now)
             copy_say(b, "Length differs: check the paste");
         else
             copy_say(b, "Pasted");
-        ask(P_LEN, cp.lt);
+        ask(P_BARS, cp.lt);
         cp.step = CP_IDLE;
         break;
     default:

@@ -188,7 +188,7 @@ static void type_learned(uint32_t t, uint32_t was)
 static int snd_ok(void)
 {
     uint32_t t = ui.trk, y = type_of(t);
-    if (!y && linked() && set.readback && (*rq_of(P_TYPE, t) || rd_flying(P_TYPE, t) >= 0)) {
+    if (!y && linked() && (*rq_of(P_TYPE, t) || rd_flying(P_TYPE, t) >= 0)) {
         app_say("READING", "WAIT");      /* a drum's sound or a synth's? */
         return 0;
     }

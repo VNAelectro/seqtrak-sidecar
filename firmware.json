@@ -9,6 +9,6 @@
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
-    "features": ["usb-midi-host", "velocity", "pressure", "screen-reader"]
+    "features": ["bluetooth-midi", "bluetooth-midi-devices", "velocity", "pressure", "screen-reader"]
   }
 }

@@ -370,7 +370,7 @@ static void g_bars(const page_t *pg, uint32_t t)
     for (i = 0; i < 4u; i++) {
         uint32_t p = pg->k[i];
         char v[24];
-        if (p == P_NONE)
+        if (p == P_NIL)
             continue;
         int32_t y = GY + (int32_t)i * 23;
         value_text(p, t, v, 1);
@@ -470,7 +470,7 @@ static void g_arp(uint32_t t)
 
 static void g_pat(uint32_t t)
 {
-    int32_t i, p = get(P_PATT, t), n = get(P_LEN, t);
+    int32_t i, p = get(P_PATT, t), n = get(P_BARS, t);
     char b[8];
     for (i = 0; i < 6; i++) {
         cv_rect(GX + i * 38, GY, 34, 40, i == p ? ORANGE : GROOVE);
@@ -803,7 +803,7 @@ static void g_deep(const page_t *pg, uint32_t t)
 {
     uint32_t k, seen = 0;
     for (k = 0; k < 4u; k++)
-        seen |= pg->k[k] != P_NONE && is_known(pg->k[k], t);
+        seen |= pg->k[k] != P_NIL && is_known(pg->k[k], t);
     if (!seen && pg->g != G_XLAYER) {
         g_unread();
         return;
@@ -977,6 +977,46 @@ static void sec_text(char *d, uint32_t t, uint32_t s)            /* EDIT's group
     text_cat(d, s >= SEC_LAYER && type_tag(t)[0] ? "L" : "");
     text_cat(d, s >= SEC_LAYER && type_tag(t)[0] ? b + 6 : b);     /* 6: "Layer " */
 }
+/* no SEQTRAK: the two ways to connect it, in turn, in black on an orange band in place of the second line, on every page. Before each text,
+ * the band is gone for a moment */
+#define BAN_SAY 2600u                    /* ms for each text, nothing for the first BAN_OFF */
+#define BAN_OFF 500u
+static uint32_t ban_t0, ban_was = 9;
+static uint32_t ban_now(void)            /* bit 0: shown; bit 1: the second text */
+{
+    uint32_t e = (plat_ms() - ban_t0) % (2u * BAN_SAY);
+    return (e % BAN_SAY >= BAN_OFF) | (e >= BAN_SAY) << 1;
+}
+static void ban_band(int32_t y, uint32_t w)
+{
+    static const char *const T[2] = {"Enable SEQTRAK BT (ALL + SWING)", "or plug in the USB-C cable"};
+    if (!(w & 1u))
+        return;                          /* the band and its text go together */
+    cv_rect(0, y, 240, 23, ORANGE);
+    cv_text(120 - text_w(&FONT_S, T[w >> 1]) / 2, y + 2, &FONT_S, T[w >> 1], INK);
+}
+static void ban_run(uint32_t now)
+{
+    uint32_t w = ban_now();
+    if (link_up()) {
+        ban_t0 = now - BAN_OFF;          /* the next time, it starts orange */
+        return;
+    }
+    if (w == ban_was)
+        return;
+    ban_was = w;
+    cv_begin(240, 23, BG);
+    ban_band(0, w);
+    cv_blit(0, 27);
+}
+static void pop_draw(void)               /* a SEQTRAK is there: by which way */
+{
+    cv_begin(240, 100, BG);
+    pill(20, 12, 200, 76, ORANGE);
+    cv_text(120 - text_w(&FONT_M, "Connected") / 2, 22, &FONT_M, "Connected", INK);
+    cv_text(120 - text_w(&FONT_B, link_name()) / 2, 58, &FONT_B, link_name(), INK);
+    cv_blit(0, 76);
+}
 static void head(const char *name, const char *right, const char *l1, const char *l2, const char *note, uint32_t sub, uint32_t n)
 {
     uint32_t i;
@@ -1007,7 +1047,10 @@ static void head(const char *name, const char *right, const char *l1, const char
                 head_tight++;
         }
     }
-    cv_text(8, 30, &FONT_S, l1, TX);
+    if (link_up())
+        cv_text(8, 30, &FONT_S, l1, TX);
+    else
+        ban_band(27, ban_was = ban_now());
     cv_text(8, 52, &FONT_S, l2, TX2);
     cv_text((n > 1u ? 226 - (int32_t)n * 11 : 232) - text_w(&FONT_XS, note), 53, &FONT_XS, note, TX);
     for (i = 0; n > 1u && i < n; i++)
@@ -1092,28 +1135,6 @@ static void type_ask_draw(void)          /* Track setup: another type is propose
 }
 
 static void copy_draw(void);
-static void read_text(char *b)           /* "Read 512, lost 9, 6 ms", or how many are left */
-{
-    char x[12];
-    uint32_t n = rd_left();
-    b[0] = 0;
-    text_cat(b, !linked() ? "SEQTRAK not connected" : !set.readback ? "Readback is off" : !link_seen ? "The SEQTRAK does not answer" : n > 8u ? "Reading, " : "Read ");
-    if (!linked() || !set.readback || !link_seen)
-        return;
-    int_text((int32_t)(n > 8u ? n : rd.ans), x);
-    text_cat(b, x);
-    if (n > 8u) {
-        text_cat(b, " left");
-        return;
-    }
-    text_cat(b, ", lost ");
-    int_text((int32_t)rd.lost, x);
-    text_cat(b, x);
-    text_cat(b, ", ");
-    int_text((int32_t)(rd.ms / 16u), x);
-    text_cat(b, x);
-    text_cat(b, " ms");
-}
 static void draw(void)
 {
     static const char *const SAY[3][3] = {{"At this level, the icon turns", "orange and a message shows", "once, on any page."},
@@ -1140,8 +1161,6 @@ static void draw(void)
     sound_text(t, b);
     e[0] = 0;
     title_cat(e, pg->title);
-    if (pg == &PG_GLO[2])                /* GLO, Connection: how the reading goes, in place of the sound */
-        read_text(b);
     if (pg->g == G_VEL || pg->g == G_BATT) {
         b[0] = 0;
         text_cat(b, pg->g == G_BATT ? bat_head() : set.vel_touch ? "Touch: firmer is louder" : "Fixed: all notes alike");
@@ -1190,7 +1209,10 @@ static void draw(void)
         cv_text(GX, GY + 46, &FONT_S, "SYNTH 1, SYNTH 2 and DX only", TX2);
         break;
     }
-    cv_blit(0, 76);
+    if (pop.until)
+        pop_draw();
+    else
+        cv_blit(0, 76);
     /* 3. the four knobs, or the question about the type */
     if (pg->g == G_SETUP && ty.pick && ty.trk == t) {
         type_ask_draw();
@@ -1203,21 +1225,13 @@ static void draw(void)
         cv_text(66, 6 + (int32_t)i * 16, &FONT_XS, SAY[n ? 1 : set.alert ? 0 : 2][i], TX2);
     if (n < 2u)
         cv_rect(60, 6, 1, 52, RULE);
-    if (pg->k[0] == P_USB && !linked() && !set.usb_host) {             /* no SEQTRAK: how far the USB gets */
-        for (i = 0; i < 4u; i++) {
-            ub_text(i, b);
-            cv_text(128, 3 + (int32_t)i * 15, &FONT_XS, b, TX2);
-        }
-        cv_rect(120, 6, 1, 52, RULE);
-        n = 3u;
-    }
-    for (i = 0; i < (n < 2u ? 1u : n == 3u ? 2u : 4u); i++) {
+    for (i = 0; i < (n < 2u ? 1u : 4u); i++) {
         uint32_t p = pg->k[i];
         int32_t x0 = 6 + (int32_t)i * 60, w;
         const char *lab = PRM[p].lab;
         if (i)
             cv_rect(x0 - 6, 6, 1, 52, RULE);
-        if (p == P_NONE)
+        if (p == P_NIL)
             continue;
         if (pg->g == G_FXT) {            /* this effect's own names */
             if (i && is_known(pg->k[0], t)) {

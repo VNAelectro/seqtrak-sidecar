@@ -22,18 +22,37 @@ Yamaha's iPhone app is very good. But it is a touchscreen, and I don't like perf
 Then there was this little M-VAVE FM-1: a screen, knobs, buttons, 27 keys, and a community that had already opened it up to
 custom firmware. What if it stopped being a synth, and became **the SEQTRAK's sidecar**?
 
-## One cable. That's it.
+## Connect over Bluetooth or by USB-C cable
+
+**No computer, no MIDI interface, no setting to change.** The FM-1 looks for the SEQTRAK both ways, all the time, and its screen says
+how to connect until it has found it. Notes, knobs and values go through either way.
+
+### Over Bluetooth
 
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/connection-dark.svg"><img src="docs/images/connection.svg" width="860" alt="The FM-1 and the SEQTRAK, joined by one USB-C cable. Each runs on its own battery."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/connection-bluetooth-dark.svg"><img src="docs/images/connection-bluetooth.svg" width="860" alt="The FM-1 and the SEQTRAK, connected over Bluetooth. On the SEQTRAK, hold ALL and press SWING."></picture>
 </p>
 
-The SEQTRAK's USB-C port can act as a **USB host**. So one ordinary USB-C cable between the two is all it takes: **no computer, no
-hub, no MIDI interface, no power supply**. Both have a built-in battery: play on stage, on a train, on the sofa. And the FM-1's
-screen always shows how much is left in both.
+On the SEQTRAK, **hold ALL and press SWING**. The FM-1 finds it and connects. Do it again each time you switch the SEQTRAK on.
+
+**It leaves the SEQTRAK's USB-C port free: you can plug a MIDI keyboard into it.** The FM-1 keeps working alongside: its screen still
+follows the SEQTRAK, and its own keys still play.
+
+Compared with the cable, Bluetooth slows down the refresh of the display a little. The controls stay just as responsive.
+
+The SEQTRAK takes one Bluetooth connection at a time: the FM-1 or Yamaha's app. [More in the manual](docs/MANUAL.md#over-bluetooth).
+
+### By USB-C cable
+
+<p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/connection-usb-dark.svg"><img src="docs/images/connection-usb.svg" width="860" alt="The FM-1 and the SEQTRAK, joined by one USB-C cable"></picture>
+</p>
+
+Plug one ordinary USB-C cable between the two: the SEQTRAK's port can act as a **USB host**. The cable has priority: plug it in while on
+Bluetooth, and the FM-1 goes over to it.
 
 > [!NOTE]
-> The SEQTRAK also powers the FM-1 through this cable, so its battery runs down faster. **Start with a fully charged FM-1**. For longer
+> Through this cable the SEQTRAK also powers the FM-1, so its battery runs down faster. **Start with a fully charged FM-1**. For longer
 > sessions, add a USB-C hub and a power bank. **The only hub setup I got to work is SEQTRAK + FM-1 + power bank on the hub**: with a second
 > MIDI device, such as a keyboard, the SEQTRAK only takes the first one plugged in. [How to set it up](docs/MANUAL.md#through-a-usb-hub).
 
@@ -135,7 +154,8 @@ M-VAVE's official updates put the original bootloader back: install m-bootloader
 ## Quick start
 
 1. Install the firmware, as above.
-2. Connect the FM-1 and the SEQTRAK with one USB-C cable (one that carries data, not only charge).
+2. Connect the two: on the SEQTRAK, hold ALL and press SWING for Bluetooth, or plug in a USB-C cable (one that carries data, not only
+   charge).
 3. SELECT chooses the track, ALGORITHM turns the pages, the four knobs on the right set what is on screen.
 4. Press HOME a second time: mutes. A third time: the track's type and voice.
 

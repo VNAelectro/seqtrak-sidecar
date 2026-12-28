@@ -1,6 +1,6 @@
 # SEQTRAK Sidecar: the manual
 
-For version 0.16.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
+For version 0.17.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
 
 - [Connecting](#connecting)
 - [If the two get out of step](#if-the-two-get-out-of-step)
@@ -9,6 +9,7 @@ For version 0.16.0. [Back to the introduction](../README.md) · **[Every menu, w
 - [The two batteries](#the-two-batteries)
 - [Getting the most out of the batteries](#getting-the-most-out-of-the-batteries)
 - [Through a USB hub](#through-a-usb-hub)
+- [Over Bluetooth](#over-bluetooth)
 - [Light or dark](#light-or-dark)
 - [Sound families](#sound-families)
 - [How hard the keys play](#how-hard-the-keys-play)
@@ -22,24 +23,24 @@ For version 0.16.0. [Back to the introduction](../README.md) · **[Every menu, w
 
 ## Connecting
 
-One USB-C cable between the two. Sidecar starts as a USB device, with the SEQTRAK as host. If the screen stays on
-"SEQTRAK not connected", go to GLO, Connection page, and set USB to Host (in that mode the FM-1 does not power the SEQTRAK).
+There is nothing to choose: the FM-1 always watches both ways of reaching the SEQTRAK.
+
+- **By cable**: one USB-C cable between the two.
+- **By Bluetooth**: hold ALL and press SWING on the SEQTRAK. [More about it](#over-bluetooth).
+
+As long as there is no SEQTRAK, an orange band on every page says how to connect it. "Connected" then shows for two seconds, with the way used. GLO's
+Batteries page also says which one it is.
+
+The cable has priority. Plug it in while on Bluetooth, and the FM-1 goes over to it. Unplug it, and the FM-1 looks for the SEQTRAK over
+Bluetooth again. A power bank, a charger or a computer on the FM-1's port changes nothing: only a SEQTRAK that answers counts.
 
 On connection, Sidecar changes three SEQTRAK settings so that it can read its values: sending notes (on out of the box),
-sending CC, Bank Select and Program Change, and sending SysEx, all over USB. Set Readback to Off (same page) to change nothing.
+sending CC, Bank Select and Program Change, and sending SysEx, for the way in use, USB or Bluetooth.
 
 **Reading the values.** Sidecar asks for every value again until it comes, then goes on asking slowly: what is on screen several times
 a second, the project once or twice, the rest in turn. So the screen follows what is changed on the SEQTRAK itself, another
 project included, and a change made here is read back once the knob rests. EDIT's settings are only read when their group is
 on screen.
-
-The Connection page of GLO shows how it goes, in place of the sound's name:
-
-| Text | Meaning |
-| --- | --- |
-| Reading, 120 left | values still to come |
-| Read 1361, lost 30, 6 ms | answers so far, questions without an answer, average delay. A few lost ones are normal and asked again |
-| The SEQTRAK does not answer | the cable works one way only, or the SEQTRAK does not send SysEx over USB: unplug and plug again |
 
 ## If the two get out of step
 
@@ -182,7 +183,7 @@ They are at the top right of every page: the FM-1's in three bars, then the SEQT
 - **KNOB1, Alert at**: from this percentage down (20 by default), the SEQTRAK's icon turns orange and a message shows once, on
   any page. The FM-1 does the same at one bar. Off: no message at all.
 
-With Readback off, or USB set to Host and a device that is not a SEQTRAK, there is no percentage: `--`.
+While the SEQTRAK has not answered, there is no percentage: `--`.
 
 **The top bar.** Left of the batteries, behind a thin line, is what helps on that page: the track's MIDI channel (CH 8), the group of
 pages on EDIT, the family's number, 3 or 6 patterns. GLO and SAVE are not about one track: nothing there.
@@ -223,22 +224,26 @@ Ideal for longer sessions: the hub powers the SEQTRAK and the FM-1 while you pla
 **If the FM-1 does not connect:**
 
 - Unplug every other MIDI device from the hub, then unplug the FM-1 and plug it in again.
-- USB, on GLO's Connection page, must be on Device: the SEQTRAK is the host.
 - Try another port of the hub: one marked PD often only takes power.
 - Try the FM-1 on a direct cable. If that works, the hub may be the cause: not every hub suits the SEQTRAK.
 
-While no SEQTRAK is found, the Connection page counts what the USB does since power-on:
+While nothing answers, the FM-1 leaves the USB and comes back by itself every ten seconds, as if unplugged and plugged again.
 
-| Bus resets | Requests | What it means |
-| --- | --- | --- |
-| 0 | 0 | nothing sees the FM-1: the port, the cable or the hub |
-| more | 0 | it is seen, but the talk never starts |
-| more | more | the SEQTRAK starts to talk to the FM-1, then stops: another MIDI device may have come first |
+## Over Bluetooth
 
-New tries: after ten quiet seconds, the FM-1 leaves the USB and comes back by itself, as if unplugged and plugged again.
+Bluetooth replaces the cable for the notes, the knobs and the values. It carries no power: the FM-1 then runs on its own battery.
 
-Last: the last thing asked. "read" is a question about what the FM-1 is; "address" is the number it is given, "ok" once it has
-taken it, "wait" before.
+1. Leave the cable out.
+2. On the SEQTRAK, hold ALL and press SWING. It waits for 30 seconds.
+3. The FM-1 finds it and connects by itself.
+
+**Compared with the cable**, Bluetooth slows down the refresh of the display a little: the values take longer to read from the SEQTRAK. The
+controls stay just as responsive.
+
+**Each time the SEQTRAK is switched on, hold ALL and press SWING again**: it does not keep its Bluetooth on.
+
+**With Yamaha's app.** The SEQTRAK takes one Bluetooth connection at a time: the FM-1 or the app, not both. With the FM-1 on the cable,
+its Bluetooth is off, which leaves the SEQTRAK's free for the app.
 
 ## Light or dark
 

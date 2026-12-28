@@ -67,7 +67,7 @@ turn K2 2 200
 wait 60
 shot 14-freq.png
 tap GLO
-turn ALGO 3 200
+turn ALGO 2 200
 turn K1 1 200
 tap EDIT
 turn ALGO 5 150

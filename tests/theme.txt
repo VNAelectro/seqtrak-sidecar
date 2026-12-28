@@ -2,9 +2,9 @@
 wait 5500
 tap GLO
 wait 60
-turn ALGO 3 200
+turn ALGO 2 200
 wait 60
-expect sub 3
+expect sub 2
 expect k1 0
 shot 1-light.png
 turn K1 1 200
@@ -17,7 +17,7 @@ wait 5500
 shot 3-home-dark.png
 tap GLO
 wait 60
-turn ALGO 3 200
+turn ALGO 2 200
 wait 60
 expect k1 1
 turn K1 -1 200

@@ -53,6 +53,5 @@ wait 15000
 expect unread 0
 expect wrong 0
 tap GLO
-turn ALGO 2 200
 wait 400
-shot connection.png
+shot project.png

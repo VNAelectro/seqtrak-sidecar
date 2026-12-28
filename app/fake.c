@@ -66,7 +66,7 @@ static int32_t fk_value(uint32_t p, uint32_t t, uint32_t a)   /* what the SEQTRA
         case P_TYPE: return 1;
         case P_MUTE: return t == 2u || t == 5u;
         case P_PATT: return (int32_t)(t % 3u);
-        case P_LEN: return t == 7u ? 32 : 16;
+        case P_BARS: return t == 7u ? 32 : 16;
         case P_MS1: case P_MS2: case P_MS3: return 1;
         case P_M23: return 3;            /* a high-pass filter */
         case P_M31: return 1;
@@ -140,7 +140,7 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
         return;
     }
     if (f[2] == 0x10) {                  /* a change */
-        if (a == 0x000010u)
+        if (a == (lk == L_BT ? 0x000014u : 0x000010u))
             fk.gate = f[9];
         if (a == SX_AD(0x01, 0x33, 0x00)) {            /* another type. SIDECAR_FAKE_RETYPE: the result to give, -1: no answer */
             const char *r = getenv("SIDECAR_FAKE_RETYPE");
@@ -186,7 +186,7 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
         fk_reply(a, d, 1);
         return;
     }
-    if (a == 0x00000Fu) {
+    if (a == AD_GATE) {
         d[0] = 0x70;
         fk_reply(a, d, 1);
         return;
@@ -263,7 +263,17 @@ static void fk_run(void)                 /* one answer per pass, as fm1-base giv
     }
     if (fk.r != fk.w && (int32_t)(plat_ms() - fk.q[fk.r % 64u].due) >= 0) {
         uint32_t i = fk.r++ % 64u;
-        (void)app_sysex(fk.q[i].d, fk.q[i].n);
+        uint32_t k, n = fk.q[i].n + 2u;
+        uint8_t f[160] = {0xF0};
+        if (lk != L_BT) {
+            if (linked())
+                (void)app_sysex(fk.q[i].d, fk.q[i].n);
+            return;
+        }
+        memcpy(f + 1, fk.q[i].d, n - 2u);              /* over Bluetooth it comes in packets */
+        f[n - 1u] = 0xF7;
+        for (k = 0; k < n; k += 3u)
+            midi_raw((n - k > 3u ? 4u : 4u + n - k) | (uint32_t)f[k] << 8 | (uint32_t)f[k + 1u] << 16 | (uint32_t)f[k + 2u] << 24);
     }
 }
 static int fk_count(int wrong)           /* settings not read (0), or not what the SEQTRAK has (1) */

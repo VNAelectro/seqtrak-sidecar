@@ -19,7 +19,7 @@ static const uint8_t SNAP_P[NSNAP] = {P_VOL, P_PAN, P_REV, P_DLY, P_MUTE, P_CUT,
 typedef struct {
     uint32_t magic;
     int8_t kbd_oct;
-    uint8_t track, usb_host, readback, spare, glow, pad, theme;      /* theme: 0 light, 1 dark */
+    uint8_t track, spare[3], glow, pad, theme;      /* theme: 0 light, 1 dark */
     uint16_t snd[NT];                    /* the last sound PRESETS chose */
     uint8_t lfo[NT][4];
     uint8_t snap[4][NT][NSNAP];          /* SNAP_NONE: unknown value, never recalled */
@@ -162,6 +162,7 @@ static int bt_on(void);
 #include "activity.c"
 static void ask(uint32_t p, uint32_t t);           /* read.c */
 #include "fx.c"
+#include "link.c"
 #include "seqtrak.c"
 #include "sample.c"
 #include "deep.c"
@@ -202,7 +203,6 @@ static void settings_load(void)
             ((uint8_t *)&set)[i] = 0;
         set.magic = SET_MAGIC;
         set.track = 7;
-        set.readback = 1;
         set.glow = 1;
         set.pad = 1;
         set.vel_fix = 100;
@@ -219,12 +219,10 @@ static void settings_load(void)
     /* a damaged record must never index outside the arrays */
     set.track = (uint8_t)clamp(set.track, 0, NT - 1);
     set.kbd_oct = (int8_t)clamp(set.kbd_oct, -3, 3);
-    set.usb_host &= 1u;
     set.theme &= 1u;
     set.vel_touch &= 1u;
     set.vel_fix = (uint8_t)clamp(set.vel_fix, 1, 127);
     set.alert = set.alert > 50u ? 20u : set.alert;
-    set.readback &= 1u;
     set.glow = (uint8_t)clamp(set.glow, 0, 2);
     set.pad = (uint8_t)clamp(set.pad, 1, 7);
     for (t = 0; t < NT; t++) {
@@ -408,7 +406,7 @@ static int fx_turned(uint32_t p, uint32_t t, int32_t e)
     uint32_t ty = fx_type(p);
     if (!is_known(ty, t)) {              /* nothing can be set before its type is known */
         ask(ty, t);
-        app_say(set.readback ? "READING" : "READBACK", set.readback ? "WAIT" : "IS OFF");
+        app_say("READING", "WAIT");
         return 1;
     }
     if (p == ty) {
@@ -420,7 +418,7 @@ static int fx_turned(uint32_t p, uint32_t t, int32_t e)
             app_say("NO EFFECT", "HERE");
         return 1;
     }
-    if (set.readback && !is_known(p, t) && *rq_of(p, t)) {     /* asked and not answered yet; after a while, turn anyway */
+    if (!is_known(p, t) && *rq_of(p, t)) {     /* asked and not answered yet; after a while, turn anyway */
         app_say("READING", "WAIT");
         return 1;
     }
@@ -431,7 +429,7 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
 {
     uint32_t n, p = page_now(&n)->k[i], t = ui.trk;
     int32_t v, span;
-    if (p == P_NONE || (p == P_VFIX && set.vel_touch))                 /* the fixed level means nothing with Touch */
+    if (p == P_NIL || (p == P_VFIX && set.vel_touch))                 /* the fixed level means nothing with Touch */
         return;
     if (p == P_TYPE) {
         type_turn(t, e);
@@ -498,18 +496,7 @@ static void knob(uint32_t i, int32_t e, uint32_t fast)
         snap_apply(v ? 100 : 0);
         break;
     case P_PATT:
-        ask(P_LEN, t);                   /* each pattern has its own length */
-        break;
-    case P_USB:
-        set.usb_host = (uint8_t)v;
-        plat_usb_host(v);
-        plat_usb_host_raw(v);
-        settings_save_soon();
-        break;
-    case P_READ:
-        set.readback = (uint8_t)v;
-        read_start();
-        settings_save_soon();
+        ask(P_BARS, t);                   /* each pattern has its own length */
         break;
     case P_VEL:
         set.vel_touch = (uint8_t)v;
@@ -790,8 +777,6 @@ void app_init(void)
             val[t][P_LWAVE + p] = set.lfo[t][p];
         ui.lfo_out[t] = -1;
     }
-    val[0][P_USB] = set.usb_host;
-    val[0][P_READ] = set.readback;
     val[0][P_GLOW] = set.glow;
     val[0][P_THEME] = set.theme;
     val[0][P_VEL] = set.vel_touch;
@@ -813,10 +798,6 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)      /* the FM-1 m
 void app_panic(void) {}
 void app_ui_init(void)
 {
-    if (set.usb_host) {
-        plat_usb_host(1);
-        plat_usb_host_raw(1);
-    }
     boot_start();
     redraw();
 }
@@ -828,6 +809,7 @@ static void pump(void)                   /* what runs on every pass */
     if (fk_on())
         fk_run();
 #endif
+    lk_run(now);
     midi_in();
     input();
     link_run(now);
@@ -874,11 +856,11 @@ void app_frame(void)
     }
     if (bt.on && !ui.used) {
         boot_draw();
+        if (pop.until)
+            pop.until = now + POP_MS;    /* connected meanwhile: said after it */
         return;
     }
     bt.on = 0;
-    if (ui.page == B_GLO && ui.sub == 2u)
-        redraw_soon();                   /* the count of answers */
     if (rd.soft && (int32_t)(now - rd.soft) >= 0) {
         rd.soft = 0;
         redraw();
@@ -886,9 +868,10 @@ void app_frame(void)
     if (ui.redraw) {
         ui.redraw = 0;
         draw();
-    } else if (tick && page_now(&n)->g == G_TRACKS && !oc.list) {
+    } else if (tick && !pop.until && page_now(&n)->g == G_TRACKS && !oc.list) {
         act_draw();
     }
+    ban_run(now);
 }
 
 #ifdef PLAT_HOST
@@ -937,6 +920,14 @@ int app_expect(const char *what, int *got)
         *got = (int)ui.sub;
     else if (!strcmp(what, "linked"))
         *got = linked();
+    else if (!strcmp(what, "link"))      /* the link in use: 0 USB, 1 Bluetooth */
+        *got = (int)lk;
+    else if (!strcmp(what, "bt_drop"))   /* the Bluetooth link is lost */
+        plat_ble_disconnect(), *got = 1;
+    else if (!strcmp(what, "banner"))    /* how to connect: no SEQTRAK */
+        *got = !link_up();
+    else if (!strcmp(what, "popup"))
+        *got = pop.until != 0u;
     else if (!strcmp(what, "vol"))       /* the master volume in use */
         *got = mv.cur[mv.plug == 1];
     else if (!strcmp(what, "pvol"))

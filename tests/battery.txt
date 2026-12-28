@@ -7,7 +7,7 @@ tap GLO
 wait 60
 turn ALGO -1 200
 wait 60
-expect sub 5
+expect sub 4
 expect k1 20
 shot 1-measuring.png
 # four minutes later: 20 %, the alert, once; then the time left

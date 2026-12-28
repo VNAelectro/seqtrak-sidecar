@@ -33,7 +33,7 @@ enum { K_NONE, K_CC, K_SX, K_LOC, K_RO };         /* K_RO: read from the SEQTRAK
 enum { F_GLOB = 1, F_PART = 2, F_PAD = 4, F_SIZE2 = 8, F_POINT = 16, F_DX = 32, F_OP = 64,
        F_ELM = 128 };                    /* one layer of a drum or synth sound: deep.c */
 enum { V_NUM, V_SIGN64, V_SIGN, V_PAN, V_PCT, V_ONOFF, V_MODE, V_QUANT, V_KEY, V_WAVE, V_DEST, V_SPEED, V_ARP, V_FXT, V_FXP,
-       V_SYNC, V_PLUS1, V_MEM, V_SCOPE,  V_USB, V_BPM, V_PMODE, V_THEME, V_VEL, V_ALERT, V_DXW, V_FBT, V_FQM,
+       V_SYNC, V_PLUS1, V_MEM, V_SCOPE,  V_BPM, V_PMODE, V_THEME, V_VEL, V_ALERT, V_DXW, V_FBT, V_FQM,
        V_TYPE, V_GLS, V_NOTE, V_TENTH, V_TENTHS, V_KF, V_FREQ2, V_FREQ3, V_LDST, V_BOX };        /* then the lists of deep.h, from V_LISTS */
 typedef struct {
     const char *lab;
@@ -43,7 +43,7 @@ typedef struct {
 } param_t;
 
 enum {
-    P_NONE,
+    P_NIL,
     P_VOL, P_PAN, P_REV, P_DLY, P_EQL, P_EQH, P_MUTE, P_SOLO, P_ATT, P_DEC, P_CUT, P_RES, P_PITCH, P_MODE, P_GLIDE, P_GLT, P_OCT,
     P_ALGO, P_MODL, P_MODF, P_FB,
     P_DLW, P_DLS, P_DLD, P_DLP, P_PR1, P_PR2, P_PR3, P_PR4, P_PL1, P_PL2, P_PL3, P_PL4,
@@ -53,10 +53,10 @@ enum {
     P_FXT, P_FX1, P_FX2, P_FX3, P_DLT, P_DL1, P_DL2, P_DL3, P_RVT, P_RV1, P_RV2, P_RV3,
     P_MXT, P_MX1, P_MX2, P_MX3, P_M2T, P_M21, P_M22, P_M23, P_M3T, P_M31, P_M32, P_M33, P_MS1, P_MS2, P_MS3,
     P_ARP, P_AGATE, P_ASPEED, P_SUST, P_ASWING, P_AOCT, P_AVEL, P_AQS,
-    P_PATT, P_LEN, P_SWING, P_QUANT, P_KEY, P_SCALE, P_TYPE, P_GLS,
+    P_PATT, P_BARS, P_SWING, P_QUANT, P_KEY, P_SCALE, P_TYPE, P_GLS,
     P_PROJ, P_TEMPO, P_PVOL, P_PMODE, P_CLICK, P_SYNC, P_CLKOUT, P_CLKVOL, P_PADVEL,
     P_LWAVE, P_LDEST, P_LSPEED, P_LDEPTH, P_MEM, P_SCOPE, P_MORPH, P_RECALL,
-    P_USB, P_READ, P_GLOW, P_THEME, P_VEL, P_VFIX, P_ALERT,
+    P_GLOW, P_THEME, P_VEL, P_VFIX, P_ALERT,
     NP
 };
 #include "deep.h"                       /* the settings numbered after NP */
@@ -66,7 +66,7 @@ enum {
 #define SX(l, ad, fl, lo, hi, d, b, f) {l, K_SX, fl, f, lo, hi, d, b, ad, ad}
 #define LOC(l, fl, lo, hi, d, f) {l, K_LOC, fl, f, lo, hi, d, 0, 0, 0}
 static const param_t PRM[NALL] = {
-    [P_NONE] = {"", K_NONE, 0, V_NUM, 0, 0, 0, 0, 0, 0},
+    [P_NIL] = {"", K_NONE, 0, V_NUM, 0, 0, 0, 0, 0, 0},
     /* the track's sound */
     [P_VOL] = CC("Volume", 7, 0, 127, 100, V_NUM, 0x305000u),
     [P_PAN] = CC("Pan", 10, 1, 127, 64, V_PAN, 0x305001u),
@@ -163,7 +163,7 @@ static const param_t PRM[NALL] = {
     [P_AQS] = SX("Quant.", 0x315011u, F_PART, 0, 100, 0, 0, V_PCT),
     /* sequencer */
     [P_PATT] = SX("Pattern", 0x30500Fu, F_PART, 0, 5, 0, 0, V_PLUS1),
-    [P_LEN] = SX("Length", 0x305016u, F_PART | F_SIZE2, 1, 128, 16, 0, V_NUM),   /* + 2 per pattern: prm_addr */
+    [P_BARS] = SX("Length", 0x305016u, F_PART | F_SIZE2, 1, 128, 16, 0, V_NUM),   /* + 2 per pattern: prm_addr */
     [P_SWING] = SX("Swing", 0x30407Cu, F_GLOB | F_SIZE2, -58, 58, 0, 128, V_SIGN),
     [P_QUANT] = SX("Quantize", 0x00001Fu, F_GLOB, 0, 5, 3, 0, V_QUANT),
     [P_KEY] = SX("Key", 0x30407Fu, F_GLOB, 0, 11, 0, 64, V_KEY),
@@ -191,8 +191,6 @@ static const param_t PRM[NALL] = {
     [P_SCOPE] = LOC("Scope", F_GLOB, 0, 2, 0, V_SCOPE),
     [P_MORPH] = LOC("Morph", F_GLOB, 0, 100, 0, V_PCT),
     [P_RECALL] = LOC("Recall", F_GLOB, 0, 1, 0, V_ONOFF),
-    [P_USB] = LOC("USB", F_GLOB, 0, 1, 0, V_USB),
-    [P_READ] = LOC("Readback", F_GLOB, 0, 1, 1, V_ONOFF),
     [P_GLOW] = LOC("Glow", F_GLOB, 0, 2, 1, V_NUM),
     [P_THEME] = LOC("Theme", F_GLOB, 0, 1, 0, V_THEME),
     [P_VEL] = LOC("Velocity", F_GLOB, 0, 1, 0, V_VEL),
@@ -243,20 +241,19 @@ static const page_t PG_FX[] = {{"Track effect", G_FXT, {P_FXT, P_FX1, P_FX2, P_F
                                {"Master FX3", G_FXT, {P_M3T, P_M31, P_M32, P_M33}}};
 static const page_t PG_ARP[] = {{"Arpeggio", G_ARP, {P_ARP, P_AGATE, P_ASPEED, P_SUST}},
                                 {"Arpeggio, feel", G_ARP, {P_ASWING, P_AOCT, P_AVEL, P_AQS}}};
-static const page_t PG_NOARP[] = {{"Arpeggio", G_NOARP, {P_NONE, P_NONE, P_NONE, P_NONE}}};
-static const page_t PG_SEQ[] = {{"Pattern", G_PAT, {P_PATT, P_LEN, P_SWING, P_QUANT}},
+static const page_t PG_NOARP[] = {{"Arpeggio", G_NOARP, {P_NIL, P_NIL, P_NIL, P_NIL}}};
+static const page_t PG_SEQ[] = {{"Pattern", G_PAT, {P_PATT, P_BARS, P_SWING, P_QUANT}},
                                 {"Key and scale", G_KEY, {P_KEY, P_SCALE, P_OCT, P_CLICK}}};
-static const page_t PG_SEQD[] = {{"Pattern", G_PAT, {P_PATT, P_LEN, P_SWING, P_QUANT}},
-                                 {"Key and scale", G_KEY, {P_KEY, P_SCALE, P_NONE, P_CLICK}}};
+static const page_t PG_SEQD[] = {{"Pattern", G_PAT, {P_PATT, P_BARS, P_SWING, P_QUANT}},
+                                 {"Key and scale", G_KEY, {P_KEY, P_SCALE, P_NIL, P_CLICK}}};
 static const page_t PG_GLO[] = {{"Project", G_BPM, {P_PROJ, P_TEMPO, P_PVOL, P_PMODE}},
                                 {"System", G_BARS, {P_SYNC, P_CLKOUT, P_CLKVOL, P_PADVEL}},
-                                {"Connection", G_BARS, {P_USB, P_READ, P_NONE, P_NONE}},
-                                {"Display", G_THEME, {P_THEME, P_GLOW, P_NONE, P_NONE}},
-                                {"Key velocity", G_VEL, {P_VEL, P_VFIX, P_NONE, P_NONE}},
-                                {"Batteries", G_BATT, {P_ALERT, P_NONE, P_NONE, P_NONE}}};
+                                {"Display", G_THEME, {P_THEME, P_GLOW, P_NIL, P_NIL}},
+                                {"Key velocity", G_VEL, {P_VEL, P_VFIX, P_NIL, P_NIL}},
+                                {"Batteries", G_BATT, {P_ALERT, P_NIL, P_NIL, P_NIL}}};
 static const page_t PG_SAVE[] = {{"Snapshots", G_SNAP, {P_MEM, P_SCOPE, P_MORPH, P_RECALL}}};
 
-static const page_t PG_COPY[] = {{"Pattern copy", G_COPY, {P_PMODE, P_NONE, P_NONE, P_NONE}}};   /* REC: copy.c */
+static const page_t PG_COPY[] = {{"Pattern copy", G_COPY, {P_PMODE, P_NIL, P_NIL, P_NIL}}};   /* REC: copy.c */
 
 #define PAGES(a) (*n = sizeof(a) / sizeof((a)[0]), (a))
 /* the pages a button opens for a track type */
@@ -303,7 +300,7 @@ static const char *const N_ONOFF[] = {"Off", "On"}, *const N_MODE[] = {"Mono", "
     *const N_ARP[] = {"Off", "Up", "Up 2 Oct", "Down", "Down 2 Oct", "Random", "Random 2 Oct", "Up/Down A", "Up/Down A 2 Oct",
                       "Up/Down B", "Up/Down B 2 Oct", "Thumb Up", "Unison", "Chord 1", "Chord 2", "As Played"},
     *const N_SYNC[] = {"Internal", "Auto"}, *const N_MEM[] = {"A", "B", "C", "D"}, *const N_SCOPE[] = {"Track", "Mix", "All"},
-    *const N_USB[] = {"Device", "Host"}, *const N_TYPE[] = {"Drum", "Synth", "Kit", "DX", "Sampler"},    /* the SEQTRAK's order */
+    *const N_TYPE[] = {"Drum", "Synth", "Kit", "DX", "Sampler"},    /* the SEQTRAK's order */
     *const N_THEME[] = {"Light", "Dark"}, *const N_VEL[] = {"Fixed", "Touch"},
     *const N_DXW[] = {"Sine", "Tri", "Saw up", "Saw dn", "Square", "S&H 8", "S&H"}, *const N_FBT[] = {"Saw", "Square"},
     *const N_FQM[] = {"Ratio", "Fixed"};

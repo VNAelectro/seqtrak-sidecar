@@ -5,7 +5,7 @@
 #include "plat.h"
 
 #define APP_NAME "SIDECAR"
-#define SIDECAR_VERSION "0.16.0"          /* shown at power-on */
+#define SIDECAR_VERSION "0.17.0"          /* shown at power-on */
 #define APP_SPLASH
 void app_splash(void);
 #define APP_SPLASH_RGB RGB(240, 104, 56)
@@ -14,7 +14,6 @@ void app_splash(void);
 #define APP_BATTERY_RAW                  /* the FM-1's battery, also while USB powers it (battery.c) */
 #define APP_SYSEX                        /* the SEQTRAK's SysEx arrives in app_sysex */
 int app_sysex(const uint8_t *p, uint32_t n);
-#define APP_BLE_AT_BOOT 0
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
