@@ -1,6 +1,6 @@
 # SEQTRAK Sidecar: the manual
 
-For version 0.17.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
+For version 0.18.0. [Back to the introduction](../README.md) · **[Every menu, with its screens](MENUS.md)** · [Building and installing](BUILDING.md)
 
 - [Connecting](#connecting)
 - [If the two get out of step](#if-the-two-get-out-of-step)
@@ -56,7 +56,7 @@ Every page, and what the four knobs set on it: **[Every menu](MENUS.md)**.
 | SELECT | active track, 1 to 11 |
 | PRESETS | sound of the active track, one by one. On a kit or the SAMPLER, it works on EDIT; elsewhere it opens EDIT |
 | Hold OCT− or OCT+, and turn PRESETS | next or previous sound family (kick, snare, rim...) |
-| Hold OCT− or OCT+, and press white key 1 to 15 | that sound family |
+| Hold OCT− or OCT+, and press white key 1 to 16 | that sound family |
 | ALGORITHM | next or previous page of the family |
 | KNOB1 to KNOB4 | the four parameters on screen |
 | MASTER | the SEQTRAK's master volume: headphones if plugged in, speaker otherwise |
@@ -258,13 +258,24 @@ KNOB2, Glow: how brightly the unlit buttons and keys glow, from 0 (off) to 2.
 
 ![Sound families](images/families.png)
 
-Hold OCT− or OCT+ (either one): the screen lists the 15 families of the active track's type. Turn PRESETS to move from
-family to family, or press white key 1 to 15 to choose one. It always lands on the family's first sound, and after the
+Hold OCT− or OCT+ (either one): the screen lists the 15 families of the active track's type, and User, your own sounds.
+Turn PRESETS to move from family to family, or press white key 1 to 16 to choose one. It always lands on the family's first sound, and after the
 last family comes the first. Then let go and turn PRESETS to go through the sounds one by one.
 
 If the list has come up (after 0.4 seconds), letting go does not change the octave. SELECT still changes the track
-meanwhile. Holding both OCT buttons does nothing here. The families and their order are those of Yamaha's sound list; your
-own sounds, stored after it, are not in it.
+meanwhile. Holding both OCT buttons does nothing here. The first 15 families and their order are those of Yamaha's
+sound list.
+
+### Your own sounds
+
+On drum, synth and DX tracks, PRESETS goes on to the user sounds after the last sound of Yamaha's, in the order they were saved. Turned
+back from the first one, it returns to Yamaha's. One chosen on the SEQTRAK or in its app is followed: PRESETS goes on from there.
+
+- **Each track offers its own type**: a drum track the drum sounds, a synth track the synths, DX the DX sounds. The SEQTRAK would also
+  take a synth's sound on a drum track: choose it on the SEQTRAK, the FM-1 follows.
+- **The first time, the FM-1 looks for them.** The SEQTRAK gives no list, so the FM-1 tries one place after the other: "Looking for user
+  sounds" can stay for a few seconds, and another sound may pass on the track. Turn PRESETS the other way to stop.
+- **Kits and the SAMPLER** do not offer user sounds yet.
 
 ## How hard the keys play
 

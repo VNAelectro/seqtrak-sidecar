@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0
+- User sounds, on drum, synth and DX tracks: PRESETS goes on to them after Yamaha's last sound, and follows one chosen on the SEQTRAK or
+  in its app.
+- Each track offers the user sounds of its own type.
+- They have their own family, User, the sixteenth: hold OCT and turn PRESETS, or press the sixteenth white key.
+
 ## 0.17.0
 - The FM-1 can now reach the SEQTRAK over Bluetooth, without the cable: hold ALL and press SWING on the SEQTRAK, each time it is switched
   on.

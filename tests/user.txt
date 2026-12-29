@@ -1,0 +1,97 @@
+# the user sounds: places s s - d s x (synth, synth, none, drum, synth, DX). SYNTH 1 first
+wait 12000
+expect track 8
+# chosen on the SEQTRAK: followed, and PRESETS goes on from there
+midi USB B7 00 3F
+midi USB B7 20 20
+midi USB C7 01
+wait 300
+expect user 2
+expect fam 16
+turn PRESET -1 200
+wait 900
+expect user 1
+expect fk_num 4096
+shot 1-first.png
+# before the first one: the last of Yamaha's, and back
+turn PRESET -1 200
+wait 900
+expect user 0
+expect snd 1077
+expect fk_num 1931
+turn PRESET 1 200
+wait 900
+expect user 1
+turn PRESET 1 200
+wait 900
+expect user 2
+# forward: place 3 is empty, place 4 a drum's. Both are skipped
+turn PRESET 1 200
+wait 250
+shot 2-looking.png
+wait 2500
+expect user 5
+expect fk_num 4100
+# the last one that a synth takes: place 6 is a DX's. PRESETS stays on it
+turn PRESET 1 200
+wait 6000
+expect user 5
+expect fk_num 4100
+# the families: User is the sixteenth, then Bass, and back
+press OCT+
+wait 600
+expect famlist 1
+shot 3-families.png
+turn PRESET 1 200
+wait 900
+expect fam 1
+turn PRESET -1 200
+wait 900
+expect fam 16
+expect user 1
+key w2 down
+wait 60
+key w2 up
+wait 900
+expect fam 3
+key w15 down
+wait 60
+key w15 up
+wait 900
+expect fam 16
+expect user 1
+expect fk_num 4096
+release OCT+
+# DX: only its own
+wait 200
+turn SELECT 2 200
+wait 1500
+expect track 10
+press OCT+
+wait 600
+turn PRESET -1 200
+wait 3000
+expect user 6
+expect fk_num 4101
+turn PRESET -1 200
+wait 900
+expect fam 15
+release OCT+
+wait 200
+# KICK: only the drum's, all the types are known by now
+turn SELECT 2 200
+wait 1500
+expect track 1
+press OCT+
+wait 600
+key w15 down
+wait 60
+key w15 up
+wait 500
+expect user 4
+expect fk_num 4099
+shot 4-kick.png
+release OCT+
+turn PRESET 1 200
+wait 900
+expect user 4

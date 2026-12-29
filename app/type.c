@@ -159,7 +159,9 @@ static void type_learned(uint32_t t, uint32_t was)
     } else {
         known[t][P_ATT] = known[t][P_DEC] = 0;         /* their addresses depend on it */
     }
-    if (set.snd[t] < lo || set.snd[t] > hi) {
+    if (was)
+        user_off(t);
+    if ((set.snd[t] < lo || set.snd[t] > hi) && (was || !is_user(set.snd[t]))) {
         set.snd[t] = ttype(t) == TRK[t].type ? TRK[t].snd : (uint16_t)lo;
         oc.sure[t] = 0;
         settings_save_soon();

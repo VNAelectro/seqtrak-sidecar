@@ -1,0 +1,39 @@
+# two synths' sounds only, looked for on KICK: it takes them, but they are not for it. The sound of before comes back
+wait 12000
+turn SELECT 4 100
+wait 1500
+expect track 1
+turn PRESET 2 200
+wait 1000
+expect fk_num 2
+press OCT+
+wait 600
+key w15 down
+wait 60
+key w15 up
+wait 5000
+expect user 0
+expect snd 3
+expect fk_num 2
+# all is known now: the families go round without User
+key w14 down
+wait 60
+key w14 up
+wait 900
+expect fam 15
+turn PRESET 1 200
+wait 900
+expect fam 1
+release OCT+
+# DX: the same
+turn SELECT -2 200
+wait 1500
+expect track 10
+press OCT+
+wait 600
+key w15 down
+wait 60
+key w15 up
+wait 2000
+expect user 0
+expect unread 0

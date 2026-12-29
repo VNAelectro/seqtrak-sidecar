@@ -545,6 +545,14 @@ static void sound_text(uint32_t t, char *b)            /* the second line: the s
         kit_text(b);
     } else if (ui.name[t][0]) {
         text_cat(b, ui.name[t]);
+    } else if (is_user(set.snd[t])) {    /* being called: it may be empty */
+        if (us.on && us.t == t && !us_known(us.k)) {
+            text_cat(b, "Looking for user sounds");
+        } else {
+            text_cat(b, "User ");
+            int_text((int32_t)us_count(set.snd[t] - USER0 + 1u, us_type(t)), x);
+            text_cat(b, x);
+        }
     } else {                             /* no name: the sound's number, if it was chosen here */
         text_cat(b, "Sound ");
         int_text(set.snd[t] - (int32_t)snd_lo(t) + 1, x);
@@ -1071,19 +1079,19 @@ static void foot_text(const char *l1, const char *l2, const char *l3)
 static void fam_draw(void)
 {
     uint32_t i, t = ui.trk, f = fam_of(t);
-    const family_t *l = FAM[ttype(t)];
-    int32_t n = (int32_t)set.snd[t] - l[f].first;
+    int32_t n = f < NFAM ? (int32_t)set.snd[t] - FAM[ttype(t)][f].first : (int32_t)us_count(set.snd[t] - USER0 + 1u, us_type(t)) - 1;
+    int32_t size = f < NFAM ? (int32_t)fam_size(t, f) : (int32_t)us_count(NUSER, us_type(t)), rows = fam_n(t) > NFAM ? 6 : 5, h = 100 / rows;
     char b[48], x[12], r[12];
     b[0] = 0;
     if (!linked()) {
         text_cat(b, "SEQTRAK not connected");
     } else {
-        if (n >= 0 && n < (int32_t)fam_size(t, f) && (oc.sure[t] || !oc.heard[t])) {
+        if (n >= 0 && n < size && (oc.sure[t] || !oc.heard[t])) {
             text_cat(b, "Sound ");
             int_text(n + 1, x);
             text_cat(b, x);
             text_cat(b, "/");
-            int_text((int32_t)fam_size(t, f), x);
+            int_text(size, x);
             text_cat(b, x);
         }
         if (t == SMP_TRK) {
@@ -1101,18 +1109,18 @@ static void fam_draw(void)
     }
     r[0] = 0;
     int_text((int32_t)f + 1, r);
-    text_cat(r, "/15");
-    head(TRK[t].name, r, l[f].name, b, "", 0, 1);
+    text_cat(r, fam_n(t) > NFAM ? "/16" : "/15");
+    head(TRK[t].name, r, fam_name(t, f), b, "", 0, 1);
     cv_begin(240, 100, BG);
-    for (i = 0; i < NFAM; i++) {         /* in the order of the white keys, five rows of three */
-        int32_t x0 = 5 + (int32_t)(i % 3u) * 77, y = (int32_t)(i / 3u) * 20;
-        cv_rect(x0, y, 76, 18, i == f ? ORANGE : BG2);
+    for (i = 0; i < fam_n(t); i++) {     /* in the order of the white keys, rows of three */
+        int32_t x0 = 5 + (int32_t)(i % 3u) * 77, y = (int32_t)(i / 3u) * h;
+        cv_rect(x0, y, 76, h - (rows > 5 ? 1 : 2), i == f ? ORANGE : BG2);
         int_text((int32_t)i + 1, x);
-        cv_text(x0 + 16 - text_w(&FONT_XS, x), y + 1, &FONT_XS, x, i == f ? INK : TX2);
-        cv_text(x0 + 20, y + 1, &FONT_XS, l[i].name, i == f ? INK : TX);
+        cv_text(x0 + 16 - text_w(&FONT_XS, x), y + (rows > 5 ? 0 : 1), &FONT_XS, x, i == f ? INK : TX2);
+        cv_text(x0 + 20, y + (rows > 5 ? 0 : 1), &FONT_XS, fam_name(t, i), i == f ? INK : TX);
     }
     cv_blit(0, 76);
-    foot_text("Keep OCT held, then:", "turn PRESETS: next family", "or press white key 1-15: choose it");
+    foot_text("Keep OCT held, then:", "turn PRESETS: next family", "or press a white key: choose it");
 }
 
 static void type_ask_draw(void)          /* Track setup: another type is proposed, or on its way */

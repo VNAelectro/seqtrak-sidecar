@@ -7,7 +7,7 @@
 #define FK_N 4096u
 static struct {
     int on, loss, init;
-    uint32_t rnd, n, w, r, gate, proj, salt[NT], load_at[NT], drop, asked, retypes;
+    uint32_t rnd, n, w, r, gate, proj, salt[NT], load_at[NT], drop, asked, retypes, num[NT], want[NT], echo[NT];
     struct { uint32_t a; int32_t v; } st[FK_N];        /* what was written */
     struct { uint32_t due; uint8_t n, d[40]; } q[64];
 } fk;
@@ -19,6 +19,23 @@ static int fk_batt(void)
     if (s)
         v -= (int)(plat_ms() / 1000u) / s;
     return v < 0 ? 0 : v > 100 ? 100 : v;
+}
+/* its user sounds. SIDECAR_FAKE_USERS=TYPES, a letter a place: s a synth's, d a drum's, x a DX's, - nothing */
+static const char *fk_list(void) { const char *e = getenv("SIDECAR_FAKE_USERS"); return e ? e : ""; }
+static uint32_t fk_users(void)
+{
+    const char *e = fk_list();
+    uint32_t n = 0;
+    for (; *e; e++)
+        n += *e != '-';
+    return n;
+}
+static int fk_takes(uint32_t t, uint32_t n)            /* as measured: DX takes only its own, a drum takes a synth's and the reverse */
+{
+    const char *e = fk_list();
+    if (n < 4096u)
+        return 1;
+    return n - 4096u < strlen(e) && e[n - 4096u] != '-' && (e[n - 4096u] == 'x') == (TRK[t].type == T_DX);
 }
 static int fk_lost(void)
 {
@@ -32,7 +49,7 @@ static int fk_on(void)
         fk.init = 1;
         fk.on = e && *e;
         fk.loss = fk.on ? atoi(e) : 0;
-        fk.rnd = 7;
+        fk.rnd = getenv("SIDECAR_FAKE_SEED") ? (uint32_t)atoi(getenv("SIDECAR_FAKE_SEED")) : 7;
     }
     return fk.on;
 }
@@ -191,6 +208,24 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
         fk_reply(a, d, 1);
         return;
     }
+    if (a == AD_FREE || (a & 0xFFF0FFu) == AD_NUM(0)) {    /* how many places for user sounds; the loaded sound's number */
+        i = a == AD_FREE ? NUSER - fk_users() : fk.num[a >> 8 & 15u];
+        d[0] = (uint8_t)(i >> 7);
+        d[1] = (uint8_t)(i & 127u);
+        fk_reply(a, d, 2);
+        return;
+    }
+    if ((a & 0xFFF0FFu) == 0x310066u) {                /* what the loaded sound was made for */
+        i = a >> 8 & 15u;
+        d[0] = is_user(fk.num[i]) ? (fk_list()[fk.num[i] - USER0] == 's' ? 1 : fk_list()[fk.num[i] - USER0] == 'x' ? 2 : 0) : TRK[i].type == T_DX ? 2 : TRK[i].type == T_SYNTH;
+        fk_reply(a, d, 1);
+        return;
+    }
+    if ((a & 0xFFF0FFu) == SX_AD(0x01, 0x10, 0x35) && is_user(fk.num[a >> 8 & 15u])) {
+        snprintf((char *)d, sizeof d, "%cUser%02u", 0, (unsigned)(fk.num[a >> 8 & 15u] - USER0));
+        fk_reply(a, d, 8);
+        return;
+    }
     if ((a & 0xFFF0FFu) == SX_AD(0x01, 0x10, 0x35)) {  /* a sound's name */
         i = a >> 8 & 15u;
         if (fk_demo()) {                 /* invented names, a zero before every seven letters */
@@ -230,10 +265,12 @@ static void fk_sysex(const uint8_t *f, uint32_t n)     /* F0 .. F7 from the FM-1
 }
 static void fk_midi(uint32_t st, uint32_t d1, uint32_t d2)
 {
-    static uint32_t msb[16];
+    static uint32_t msb[16], lsb[16];
     uint32_t p, t = st & 15u;
     if ((st & 0xF0u) == 0xB0u && d1 == 0u)
         msb[t] = d2;
+    if ((st & 0xF0u) == 0xB0u && d1 == 32u)
+        lsb[t] = d2;
     if ((st & 0xF0u) == 0xB0u && t < NT)
         for (p = 1; p < NP; p++)
             if (PRM[p].kind == K_CC && PRM[p].a == d1 && PRM[p].rb && applies(p, t))
@@ -242,6 +279,13 @@ static void fk_midi(uint32_t st, uint32_t d1, uint32_t d2)
     if ((st & 0xF0u) == 0xC0u && msb[t] == 64u) {
         fk.proj = d1;
         fk_clear(0, 1);
+    } else if ((st & 0xF0u) == 0xC0u && t < NT && msb[t] == 63u) {
+        fk.echo[t] = (lsb[t] << 7 | d1) + 1u;          /* sent back, whatever it is */
+        if (!fk_takes(t, lsb[t] << 7 | d1))
+            return;
+        fk.want[t] = lsb[t] << 7 | d1;
+        fk.num[t] = fk.want[t];          /* said at once; its settings take a while */
+        fk.load_at[t] = plat_ms() + 250u;
     } else if ((st & 0xF0u) == 0xC0u && t < NT)        /* bank 32 to 38: a kit's, the channel is the sound */
         fk.load_at[msb[t] >= 32u && msb[t] <= 38u ? msb[t] - 32u : t] = plat_ms() + 250u;              /* the sound takes a while to load */
 }
@@ -251,9 +295,18 @@ static void fk_run(void)                 /* one answer per pass, as fm1-base giv
     const char *e = getenv("SIDECAR_FAKE_SCRIPT");     /* "panel": at 36 s, someone uses the SEQTRAK's own panel */
     static int done;
     for (t = 0; t < NT; t++)
+        if (fk.echo[t]) {
+            uint32_t n = fk.echo[t] - 1u;
+            fk.echo[t] = 0;
+            midi_msg(0xBu | (0xB0u | t) << 8 | 63u << 24);
+            midi_msg(0xBu | (0xB0u | t) << 8 | 32u << 16 | (n >> 7) << 24);
+            midi_msg(0xCu | (0xC0u | t) << 8 | (n & 127u) << 16);
+        }
+    for (t = 0; t < NT; t++)
         if (fk.load_at[t] && (int32_t)(plat_ms() - fk.load_at[t]) >= 0) {
             fk.load_at[t] = 0;
             fk.salt[t]++;
+            fk.num[t] = fk.want[t];
             fk_clear(t, 0);
         }
     if (e && !done && plat_ms() > 36000u) {

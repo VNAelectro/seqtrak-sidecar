@@ -58,6 +58,7 @@ loses up to a quarter of the messages. GitHub runs all of them on every push (`t
 | `app/screen.c` | the screens; the two themes are `THEMES`, at the top |
 | `app/activity.c` | the activity bars |
 | `app/family.c` | the sound families, and OCT |
+| `app/user.c` | the user sounds: finds them, one place after the other |
 | `app/battery.c` | the two batteries: levels, time left, alerts |
 | `app/usbstat.c` | a new try on the USB while no SEQTRAK is there |
 | `app/link.c` | the cable or Bluetooth: finds the SEQTRAK, and changes over by itself |

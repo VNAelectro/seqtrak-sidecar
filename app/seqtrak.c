@@ -267,8 +267,14 @@ static void seq_flush(uint32_t max)
 }
 
 /* ---------------------------------------------------------- sounds, project --- */
+static uint16_t pc_n[NT];                /* the last sound sent (bank 63), and when */
+static uint32_t pc_at[NT];
 static void bank_pc(uint32_t t, uint32_t msb, uint32_t n)
 {
+    if (msb == 63u && t < NT) {
+        pc_n[t] = (uint16_t)n;
+        pc_at[t] = plat_ms() | 1u;
+    }
     midi_out(0xB0u | t, 0, msb);
     midi_out(0xB0u | t, 32, n >> 7);
     midi_out(0xC0u | t, n & 0x7Fu, 0);
@@ -368,7 +374,7 @@ static int sx_in(const uint8_t *p, uint32_t n)         /* the bytes between F0 a
     a = (uint32_t)p[5] << 16 | (uint32_t)p[6] << 8 | p[7];
     len = n - 8u;
     rd_answer(a);
-    if (read_sysex(a, d, len) || fam_sysex(a, d, len) || type_sysex(a, d, len) || copy_sysex(a, d, len) || master_sysex(a, d, len))
+    if (read_sysex(a, d, len) || user_sysex(a, d, len) || fam_sysex(a, d, len) || type_sysex(a, d, len) || copy_sysex(a, d, len) || master_sysex(a, d, len))
         return 1;
     t = p[6] & 0x0Fu;
     if (p[5] == 1u && (p[6] & 0x70u) == 0x10u && t < NT && p[7] == 0x35u && len > 1u) {    /* the sound's name: groups of */
@@ -484,7 +490,12 @@ static void midi_msg(uint32_t pkt)
             t = 10;
         } else if (TRK[t].type == T_SMP)
             return;
-        if (n >= snd_lo(t) && n <= snd_hi(t) && type_of(t) != 3u && !ui.snd_t) {
+        if (msb[t] == 63u && snd_echo(t, n))
+            return;
+        if (is_user(n) && user_trk(t) && !ui.snd_t) {
+            user_heard(t, n);
+        } else if (n >= snd_lo(t) && n <= snd_hi(t) && type_of(t) != 3u && !ui.snd_t) {
+            user_off(t);
             set.snd[t] = (uint16_t)n;
             snd_heard(t);
             ui.name[t][0] = 0;

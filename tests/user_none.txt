@@ -1,0 +1,11 @@
+# no user sound: nothing to look for, the families go round without it
+wait 12000
+press OCT+
+wait 600
+turn PRESET -1 200
+wait 900
+expect user 0
+turn PRESET 16 200
+wait 900
+expect user 0
+release OCT+

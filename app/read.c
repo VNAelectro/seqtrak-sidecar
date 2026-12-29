@@ -6,7 +6,7 @@
  *
  * What can be asked: 0 the sound's name; 1 to NP - 1 the settings of map.h, for any track; then, for the active track only,
  * the settings of deep.h, whether each layer is on, the letters of a sample's name; the project's number; the MIDI switches; its battery. */
-enum { R_NAME = 0, R_ON = NALL, R_CHAR = NALL + 8, R_PROJ = R_CHAR + SNAME, R_GATE, R_BATT, NR };
+enum { R_NAME = 0, R_ON = NALL, R_CHAR = NALL + 8, R_PROJ = R_CHAR + SNAME, R_GATE, R_BATT, R_USER, NR };
 #define RD_SLOTS 3u
 #define RD_TRIES 8u
 #define RD_WAIT (lk == L_BT ? 300u : 150u)                     /* ms without an answer: ask again */
@@ -46,7 +46,7 @@ static uint32_t rd_addr(uint32_t p, uint32_t t)
         return ON_BASE | (p - R_ON) << 12 | t << 8;
     if (p >= R_CHAR && p < R_CHAR + SNAME)             /* 50 eA 00, a byte an address, in groups of 8, the first without a letter */
         return 0x500A00u + ((set.pad - 1u) << 12) + (p - R_CHAR) / 7u * 8u + 1u + (p - R_CHAR) % 7u;
-    return p == R_PROJ ? AD_PROJ : p == R_GATE ? AD_GATE : p == R_BATT ? AD_BATT : prm_addr(p, t, PRM[p].rb);
+    return p == R_PROJ ? AD_PROJ : p == R_GATE ? AD_GATE : p == R_BATT ? AD_BATT : p == R_USER ? AD_FREE : prm_addr(p, t, PRM[p].rb);
 }
 static uint32_t rd_trk(uint32_t p, uint32_t t) { return p >= R_PROJ && p < NR ? 0u : p >= NP ? ui.trk : p ? slot(p, t) : t; }
 static int rd_flying(uint32_t p, uint32_t t)           /* asked, no answer yet: its slot, or -1 */
@@ -407,6 +407,7 @@ static void link_run(uint32_t now)
 {
     uint32_t id = link_no(), t, p;
     if (id != link_id) {                 /* plugged or unplugged */
+        user_link();
         link_id = id;
         link_seen = 0;
         act_stop();
@@ -431,6 +432,7 @@ static void link_run(uint32_t now)
     if (!rd.started && (link_seen || rd_blind())) {
         rd.started = 1;                  /* it answers: read everything */
         ask_all();
+        rd_want(R_USER, 0, RD_TRIES);
         redraw();
     }
     if (rd.started && !rd_blind() && (int32_t)(now - bat.next) >= 0) {

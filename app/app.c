@@ -55,6 +55,17 @@ static struct {
 
 static void redraw(void) { ui.redraw = 1; }
 static void fam_forget(void);
+#define USER0 4096u                      /* the user sounds (user.c) */
+#define NUSER 2048u
+#define AD_NUM(t) SX_AD(0x01, 0x10 + (t), 0x33)
+#define AD_FREE SX_AD(0x01, 0x10, 0x09)
+static int is_user(uint32_t n);
+static int user_trk(uint32_t t);
+static int snd_echo(uint32_t t, uint32_t n);
+static void user_heard(uint32_t t, uint32_t n);
+static void user_link(void);
+static void user_off(uint32_t t);
+static int user_sysex(uint32_t a, const uint8_t *d, uint32_t n);
 static int fam_sysex(uint32_t a, const uint8_t *d, uint32_t n);
 static void snd_heard(uint32_t t);
 static uint32_t slot(uint32_t p, uint32_t t) { return PRM[p].fl & F_GLOB ? 0u : t; }
@@ -226,13 +237,15 @@ static void settings_load(void)
     set.glow = (uint8_t)clamp(set.glow, 0, 2);
     set.pad = (uint8_t)clamp(set.pad, 1, 7);
     for (t = 0; t < NT; t++) {
-        set.snd[t] = (uint16_t)clamp(set.snd[t], TRK[t].snd0, TRK[t].type == T_DRUM ? TRK[7].snd1 : TRK[t].snd1);   /* a drum may be a synth */
+        if (!is_user(set.snd[t]) || TRK[t].type == T_SMP)
+            set.snd[t] = (uint16_t)clamp(set.snd[t], TRK[t].snd0, TRK[t].type == T_DRUM ? TRK[7].snd1 : TRK[t].snd1);   /* a drum may be a synth */
         for (i = 0; i < 4u; i++)
             set.lfo[t][i] = (uint8_t)clamp(set.lfo[t][i], 0, PRM[P_LWAVE + i].max);
     }
 }
 
 #include "family.c"
+#include "user.c"
 #include "type.c"
 #include "kit.c"
 #include "keys.c"
@@ -549,8 +562,8 @@ static void key_down(uint32_t k, uint32_t vel)
     uint32_t i;
     int32_t note;
     ui.used = 1;
-    if (oc.t && !oc.both) {              /* OCT held: white 1 to 15, a sound family */
-        for (i = 0; i < NFAM; i++)
+    if (oc.t && !oc.both) {              /* OCT held: white 1 to 16, a sound family */
+        for (i = 0; i < fam_n(ui.trk); i++)
             if (WK[i] == k && !parts_open())
                 fam_choose(i, 0);
         return;
@@ -704,7 +717,7 @@ static void input(void)
             if (parts_open()) {          /* a kit or the SAMPLER, on another page: EDIT (kit.c) */
             } else if (oc.t && !oc.both)
                 fam_turn(e);
-            else if (snd_ok())
+            else if (snd_ok() && !user_turn(e))
                 snd_choose((uint32_t)clamp(set.snd[ui.trk] + e * (fast < 35u ? 5 : 1), (int32_t)snd_lo(ui.trk), (int32_t)snd_hi(ui.trk)), 120);
         } else {
             knob(k - EN_K1, e, fast);
@@ -719,7 +732,7 @@ static void lights(void)
     if (ui.playing)
         b |= LED_PLAY_GREEN;
     if (oc.list) {                       /* the sound families */
-        for (i = 0; i < NFAM; i++)
+        for (i = 0; i < fam_n(ui.trk); i++)
             *(i == fam_of(ui.trk) ? &k : &dim) |= 1u << WK[i];
     } else if (mute_keys()) {            /* black lit: the track plays, blinking faintly: muted; white lit: the active track */
         for (i = 0; i < NT; i++) {
@@ -818,6 +831,7 @@ static void pump(void)                   /* what runs on every pass */
         ui.snd_t = 0;
         sound_send(ui.trk);
     }
+    user_run(now);
     lfo_run(now);
     seq_flush(24);
 }
@@ -936,10 +950,14 @@ int app_expect(const char *what, int *got)
         *got = (int)cp.pastes;
     else if (!strcmp(what, "copysrc"))   /* 10 x track + pattern, both from 1; 0: none */
         *got = cp.have ? 10 * (cp.st + 1) + cp.sp + 1 : 0;
-    else if (!strcmp(what, "fam"))       /* the active track's sound family, 1..15 */
+    else if (!strcmp(what, "fam"))       /* the active track's sound family, 1..16 */
         *got = (int)fam_of(ui.trk) + 1;
     else if (!strcmp(what, "snd"))       /* the sound's place in its type's list, from 1 */
         *got = set.snd[ui.trk] - (int)snd_lo(ui.trk) + 1;
+    else if (!strcmp(what, "user"))      /* the user sound's place, from 1; 0: one of Yamaha's */
+        *got = is_user(set.snd[ui.trk]) ? set.snd[ui.trk] - (int)USER0 + 1 : 0;
+    else if (!strcmp(what, "fk_num"))    /* the simulated SEQTRAK's own number */
+        *got = (int)fk.num[ui.trk];
     else if (!strcmp(what, "famlist"))
         *got = oc.list;
     else if (!strcmp(what, "oct"))
